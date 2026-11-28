@@ -1607,6 +1607,8 @@ var EMPRESAS = {
     turnosFiltro:['Dia','Comercial','Manhã','Tarde','Noite','Outro'],
     ordemTurnos:null,
     soTurnosTrabalhados:false,      // conta os 2 turnos em todo dia com produção (como sempre foi)
+    somaNaCelula:false,             // quadradinho = MÉDIA das sessões (como sempre foi na Juntas)
+    boasReais:false,                // "Total fabricado"/"Peças boas" com cada apontamento travado em 120% do previsto
     limpeza:true
   },
   vitalbor: {
@@ -1621,6 +1623,11 @@ var EMPRESAS = {
     // Sábado só roda a Manhã: turno em que NINGUÉM apontou naquele dia não entra como capacidade parada
     // (senão todo sábado derruba a eficiência por 2 turnos que nem existem).
     soTurnosTrabalhados:true,
+    // Quadradinho (máquina × turno × dia) = SOMA das sessões, igual ao relatório Looker da Vitalbor:
+    // as previstas de cada linha são a meta do turno INTEIRO da peça, então troca de peça no meio do turno
+    // vira duas frações da mesma máquina-turno (53% + 14% = 67%), não uma média (33%).
+    somaNaCelula:true,
+    boasReais:true,                 // "Total fabricado"/"Peças boas" = soma do que foi lançado na planilha
     limpeza:false,
     fleetPadrao:[[1,'','','INJETORA 01'],[2,'','','INJETORA 02'],[3,'','','INJETORA 03'],[4,'','','INJETORA 04'],[5,'','','INJETORA 05'],[90,'','','INJETORA HORIZONTAL']]
   }
@@ -1897,6 +1904,24 @@ function buildSessions(rows, includeOperador){
   });
 }
 
+/* ---------- Valor do quadradinho (máquina × turno × dia) a partir das sessões dele ----------
+ * Juntas: média das sessões (cada uma travada em 120%) -- como sempre foi.
+ * Vitalbor (EMP.somaNaCelula): soma das sessões, travada em 120% no total -- ver EMPRESAS.vitalbor. */
+function novaCelula(){ return {sumC:0, sumR:0, n:0}; }
+function somarNaCelula(c, desemp){ c.sumC += clampDesemp(desemp); c.sumR += desemp; c.n++; }
+function valorDaCelula(c){ return !c || !c.n ? null : (EMP.somaNaCelula ? clampDesemp(c.sumR) : c.sumC/c.n); }
+/** Média dos quadradinhos (dia + máquina + turno) de uma lista de sessões. */
+function mediaDosQuadradinhos(sessoes){
+  var cel = {}, ks = [];
+  sessoes.forEach(function(s){
+    if(s.desemp===null) return;
+    var k = s.day+'_'+s.m+'_'+EMP.bucketDe(s.turno);
+    if(!cel[k]){ cel[k] = novaCelula(); ks.push(k); }
+    somarNaCelula(cel[k], s.desemp);
+  });
+  return ks.length ? ks.reduce(function(a,k){ return a + valorDaCelula(cel[k]); }, 0) / ks.length : null;
+}
+
 function doyToStr(doy){ var d=new Date(DATE_BASE+doy*86400000); return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0'); }
 function strToDoy(s){ return Math.round((Date.parse(s+'T00:00:00Z')-DATE_BASE)/86400000); }
 function fmtInt(n){ return Math.round(n).toLocaleString('pt-BR'); }
@@ -1917,7 +1942,7 @@ function computeAgg(startDoy,endDoy){
   var okRows = filtered.filter(isValidDesemp);
   var refRows = filtered.filter(function(r){ return r[7]!==null && r[7]>=0 && r[7]<=100; });
 
-  var sumBoas=0,sumPrev=0; okRows.forEach(function(r){ sumBoas+=creditedBoas(r); sumPrev+=r[5]||0; });
+  var sumBoas=0,sumPrev=0,sumBoasReal=0; okRows.forEach(function(r){ sumBoas+=creditedBoas(r); sumPrev+=r[5]||0; sumBoasReal+=r[4]||0; });
   var desempWeighted = sumPrev>0 ? sumBoas/sumPrev*100 : 0;
 
   var sumRefugos=0,sumBoasR=0; refRows.forEach(function(r){ sumRefugos+=r[6]||0; sumBoasR+=creditedBoas(r); });
@@ -1937,7 +1962,12 @@ function computeAgg(startDoy,endDoy){
   // Mesma coisa, mas colapsando por bucket D/N também (não mistura Dia+Noite na mesma célula) --
   // alimenta a linha "Média de desempenho" (simples) separada por turno no rodapé do mapa de calor.
   var cellDesempBucket={};
-  sessionsForCell.forEach(function(s){ if(s.desemp===null) return; var bucket = EMP.bucketDe(s.turno); var k=s.day+'_'+s.m+'_'+bucket; if(!cellDesempBucket[k]) cellDesempBucket[k]={day:s.day,m:s.m,bucket:bucket,sum:0,n:0}; cellDesempBucket[k].sum+=clampDesemp(s.desemp); cellDesempBucket[k].n++; });
+  sessionsForCell.forEach(function(s){ if(s.desemp===null) return; var bucket = EMP.bucketDe(s.turno); var k=s.day+'_'+s.m+'_'+bucket; if(!cellDesempBucket[k]) cellDesempBucket[k]={day:s.day,m:s.m,bucket:bucket,c:novaCelula()}; somarNaCelula(cellDesempBucket[k].c, s.desemp); });
+  // Vitalbor: a máquina no DIA é a média dos turnos dela (cada turno = soma das sessões do turno).
+  if(EMP.somaNaCelula){
+    cellDesemp = {};
+    Object.keys(cellDesempBucket).forEach(function(k){ var c=cellDesempBucket[k], kk=c.day+'_'+c.m; if(!cellDesemp[kk]) cellDesemp[kk]={day:c.day,m:c.m,sum:0,n:0}; cellDesemp[kk].sum+=valorDaCelula(c.c); cellDesemp[kk].n++; });
+  }
 
   var byDay={}, byMachine={};
   var FLEET_LOOKUP = {}; FLEET.forEach(function(m){ FLEET_LOOKUP[m]=true; });
@@ -1960,7 +1990,7 @@ function computeAgg(startDoy,endDoy){
   Object.keys(cellDesempBucket).forEach(function(k){
     var c=cellDesempBucket[k];
     if(!FLEET_LOOKUP[c.m]) return; // célula que não aparece no mapa não entra na soma do rodapé/eficiência
-    var v=c.sum/c.n, x=porBucket(ensureDay(c.day), c.bucket);
+    var v=valorDaCelula(c.c), x=porBucket(ensureDay(c.day), c.bucket);
     x.ds+=v; x.dn++;
   });
   Object.keys(cellRefugo).forEach(function(k){
@@ -2039,6 +2069,7 @@ function computeAgg(startDoy,endDoy){
 
   return {filtered:filtered,okRows:okRows,refRows:refRows,desempWeighted:desempWeighted,refugoWeighted:refugoWeighted,
     byDay:byDay,byMachine:byMachine,byMotivo:byMotivo,byMaterial:byMaterial,sumBoas:sumBoas,sumPrev:sumPrev,sumRefugos:sumRefugos,
+    sumBoasReal:sumBoasReal, boasTela: EMP.boasReais ? sumBoasReal : sumBoas,
     bestDay:bestDay,worstDay:worstDay,mediaDiaria:mediaDiaria,mediaRefugo:mediaRefugo,
     machinesActive:Object.keys(byMachine).length, daysWithData:Object.keys(byDay).length,
     desDia:desDia, desempSimple:desempSimple, cellSum:cellSum, cellCount:cellCount,
@@ -2075,10 +2106,10 @@ function computeFullHistoryDaily(){
   buildSessions(okRows, false).forEach(function(s){
     if(s.desemp===null || !FLEET_META[s.m]) return;
     var k = s.day+'_'+s.m+'_'+EMP.bucketDe(s.turno);
-    if(!cell[k]) cell[k] = {day:s.day, sum:0, n:0};
-    cell[k].sum += clampDesemp(s.desemp); cell[k].n++;
+    if(!cell[k]) cell[k] = {day:s.day, c:novaCelula()};
+    somarNaCelula(cell[k].c, s.desemp);
   });
-  Object.keys(cell).forEach(function(k){ var c=cell[k], d=ensure(c.day); d.cs += c.sum/c.n; d.cn++; });
+  Object.keys(cell).forEach(function(k){ var c=cell[k], d=ensure(c.day); d.cs += valorDaCelula(c.c); d.cn++; });
   inRange.forEach(function(r){ ensure(r[0]).ran[r[1]] = true; });
   refRows.forEach(function(r){ var d=ensure(r[0]); d.refugos+=r[6]||0; d.boasR+=creditedBoas(r); });
   var days = Object.keys(byDay).map(Number).sort(function(a,b){return a-b;});
@@ -2252,7 +2283,8 @@ function openDayDetailModal(day, machineFilter, ignoreGlobalFilters, presetBucke
     // igual a qualquer apontamento. Quando mostra mais de uma sessão (ex: turnos diferentes juntos),
     // tira a média entre elas, igual ao resto do dashboard.
     var sessionsHere = buildSessions(valid, false).filter(function(s){ return s.desemp!==null; });
-    var media = sessionsHere.length ? sessionsHere.reduce(function(a,s){return a+clampDesemp(s.desemp);},0)/sessionsHere.length : null;
+    var media = EMP.somaNaCelula ? mediaDosQuadradinhos(sessionsHere)
+      : (sessionsHere.length ? sessionsHere.reduce(function(a,s){return a+clampDesemp(s.desemp);},0)/sessionsHere.length : null);
     var refRowsHere = rows.filter(function(r){ return r[7]!==null && r[7]>=0 && r[7]<=100; });
     var sumRefugos=0,sumBoasR=0; refRowsHere.forEach(function(r){ sumRefugos+=r[6]||0; sumBoasR+=creditedBoas(r); });
     var refugoPct = (sumRefugos+sumBoasR)>0 ? sumRefugos/(sumRefugos+sumBoasR)*100 : null;
@@ -2260,7 +2292,9 @@ function openDayDetailModal(day, machineFilter, ignoreGlobalFilters, presetBucke
 
     document.getElementById('pd-modal-stats').innerHTML =
       '<div class="pd-modal-stat"><div class="pd-modal-stat-label">Apontamentos</div><div class="pd-modal-stat-value">'+rows.length+'</div></div>'+
-      '<div class="pd-modal-stat"><div class="pd-modal-stat-label">Média</div><div class="pd-modal-stat-value" style="color:'+statusColor(media||0,STATE.metaDesemp,false)+'">'+fmtPct(media)+'</div></div>'+
+      (EMP.somaNaCelula
+        ? '<div class="pd-modal-stat" title="Máquina × turno: soma dos apontamentos do turno (cada troca de peça é uma fração da meta do turno inteiro), travada em '+STATE.maxDesemp+'%. Com mais de um turno ou dia na lista: média desses quadradinhos."><div class="pd-modal-stat-label">Desempenho</div>'
+        : '<div class="pd-modal-stat"><div class="pd-modal-stat-label">Média</div>')+'<div class="pd-modal-stat-value" style="color:'+statusColor(media||0,STATE.metaDesemp,false)+'">'+fmtPct(media)+'</div></div>'+
       '<div class="pd-modal-stat"><div class="pd-modal-stat-label">Refugo</div><div class="pd-modal-stat-value" style="color:'+statusColor(refugoPct||0,STATE.metaRefugo,true)+'">'+fmtPct(refugoPct)+'</div></div>'+
       '<div class="pd-modal-stat"><div class="pd-modal-stat-label">Máquinas</div><div class="pd-modal-stat-value">'+distinctM+'</div></div>';
 
@@ -2384,23 +2418,11 @@ function saveMachineStatusRemote(day, machine, bucket, status, obs){
         .saveMachineStatus(day, machine, bucket, status, obs);
     });
   }
-  return new Promise(function(resolve, reject){
-    var callbackName = '__pdJsonpSaveCallback_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
-    var script = document.createElement('script');
-    var timeoutId;
-    function cleanup(){ delete window[callbackName]; if(script.parentNode) script.parentNode.removeChild(script); clearTimeout(timeoutId); }
-    window[callbackName] = function(data){
-      cleanup();
-      if(data && data.error){ reject(new Error(data.error)); return; }
-      resolve(data);
-    };
-    timeoutId = setTimeout(function(){ cleanup(); reject(new Error('Tempo esgotado (20s) salvando -- confira sua conexão e tenta de novo.')); }, 20000);
-    script.onerror = function(){ cleanup(); reject(new Error('Não consegui contatar o App da Web pra salvar -- confira se a URL e a implantação estão certas.')); };
-    var sep = WEBAPP_URL.indexOf('?')===-1 ? '?' : '&';
-    script.src = WEBAPP_URL + sep + 'action=setStatus&day='+encodeURIComponent(day)+'&injetora='+encodeURIComponent(machine)+
-      '&bucket='+encodeURIComponent(bucket)+'&status='+encodeURIComponent(status)+'&obs='+encodeURIComponent(obs)+'&callback='+callbackName;
-    document.head.appendChild(script);
-  });
+  return gravarWebApp('action=setStatus&day='+encodeURIComponent(day)+'&injetora='+encodeURIComponent(machine)+
+      '&bucket='+encodeURIComponent(bucket)+'&status='+encodeURIComponent(status)+'&obs='+encodeURIComponent(obs), 30000)
+    .then(function(data){ if(data && data.error) throw new Error(data.error); return data; },
+      function(err){ throw new Error(err && err.tempo ? 'Tempo esgotado (30 s) salvando -- confira sua conexão e veja se a marca apareceu antes de tentar de novo.'
+        : 'Não consegui contatar o App da Web pra salvar -- confira se a URL e a implantação estão certas.'); });
 }
 
 /* ---------- Status das máquinas: nunca falhar em silêncio ----------
@@ -2440,6 +2462,7 @@ function loadStatusMap(){
       return false;
     }
     STATUS_MAP = buildStatusMap(arr);
+    gravarCopiaLocal({status: arr});
     hideStatusBanner('load');
     renderAll();
     return true;
@@ -2646,7 +2669,17 @@ function openMachineModal(m){
   // "Média" (e a lista "Desempenho por dia") agora tira a média dos desempenhos de SESSÃO por dia,
   // não mais da média das linhas brutas do dia.
   var byDay = {};
-  buildSessions(okRows, false).forEach(function(s){
+  if(EMP.somaNaCelula){
+    // Vitalbor: dia da máquina = média dos turnos dela (cada turno = soma das sessões do turno)
+    var celM = {};
+    buildSessions(okRows, false).forEach(function(s){
+      if(s.desemp===null) return;
+      var k = s.day+'_'+EMP.bucketDe(s.turno);
+      if(!celM[k]) celM[k] = {day:s.day, c:novaCelula()};
+      somarNaCelula(celM[k].c, s.desemp);
+    });
+    Object.keys(celM).forEach(function(k){ var x=celM[k]; if(!byDay[x.day]) byDay[x.day]={sum:0,n:0}; byDay[x.day].sum+=valorDaCelula(x.c); byDay[x.day].n++; });
+  } else buildSessions(okRows, false).forEach(function(s){
     if(s.desemp===null) return;
     if(!byDay[s.day]) byDay[s.day]={sum:0,n:0};
     byDay[s.day].sum+=clampDesemp(s.desemp); byDay[s.day].n++;
@@ -2854,8 +2887,9 @@ function openKpiExplain(id){
       'A quebra por motivo, operador e ferramenta está em Refugo › Quebra por motivo.</p>';
   } else if(id==='boas'){
     titulo = 'Peças boas do período';
-    corpo = '<div class="pd-modal-stats">'+stat('Peças boas', fmtInt(agg.sumBoas), '#4dabf7')+stat('Previstas', fmtInt(agg.sumPrev))+stat('Boas ÷ previstas', fmtPct(agg.sumPrev?agg.sumBoas/agg.sumPrev*100:null,1))+'</div>'+
-      '<p class="pd-explica-nota">Soma das peças boas de cada apontamento (apontamento acima de '+STATE.maxDesemp+'% do previsto entra travado em '+STATE.maxDesemp+'%). Previstas = soma do previsto de cada apontamento com desempenho válido.</p>';
+    corpo = '<div class="pd-modal-stats">'+stat('Peças boas', fmtInt(agg.boasTela), '#4dabf7')+stat('Previstas', fmtInt(agg.sumPrev))+stat('Boas ÷ previstas', fmtPct(agg.sumPrev?agg.boasTela/agg.sumPrev*100:null,1))+'</div>'+
+      '<p class="pd-explica-nota">'+(EMP.boasReais ? 'Soma das peças boas de cada apontamento, como foram lançadas na planilha.'
+        : 'Soma das peças boas de cada apontamento (apontamento acima de '+STATE.maxDesemp+'% do previsto entra travado em '+STATE.maxDesemp+'%).')+' Previstas = soma do previsto de cada apontamento com desempenho válido.</p>';
   } else if(id==='ativas'){
     titulo = 'Máquinas ativas no período';
     var ran = {}; agg.filtered.forEach(function(r){ ran[r[1]] = true; });
@@ -2894,8 +2928,8 @@ function renderOverview(){
       barra:{pct:efi, meta:T.metaEfic, txt:'meta '+T.metaEfic+'% (você define em Configurações)'}, title:'Clique pra ver a conta, dia a dia'}),
     kpiCardHtml({id:'ref', label:'Refugo', valor:fmtDec(agg.refRows.length?ref:null,1), unidade:'%', value:agg.refRows.length?ref:null, cor:'#ef4444', corVal:agg.refRows.length?statusColor(ref,T.metaRefugo,true):null,
       sub:'refugos ÷ (refugos + boas)', barra:{pct:ref*10, meta:T.metaRefugo*10, txt:'meta ≤ '+T.metaRefugo+'% · régua até 10%'}, title:'Clique pra ver a conta'}),
-    kpiCardHtml({id:'boas', label:'Peças boas', valor:fmtInt(agg.sumBoas), value:agg.sumBoas, cor:'#3b82f6',
-      sub:'de '+fmtInt(agg.sumPrev)+' previstas ('+fmtPct(agg.sumPrev?agg.sumBoas/agg.sumPrev*100:null,0)+')', title:'Clique pra ver a conta'}),
+    kpiCardHtml({id:'boas', label:'Peças boas', valor:fmtInt(agg.boasTela), value:agg.boasTela, cor:'#3b82f6',
+      sub:'de '+fmtInt(agg.sumPrev)+' previstas ('+fmtPct(agg.sumPrev?agg.boasTela/agg.sumPrev*100:null,0)+')', title:'Clique pra ver a conta'}),
     kpiCardHtml({id:'ativas', label:'Máquinas ativas', valor:String(agg.machinesActive), unidade:'de '+frotaPeriodo.length, value:agg.machinesActive, cor:'#06b6d4',
       sub:(semNada?semNada+' sem nenhum apontamento':'todas apontaram')+(novas.length?' · '+novas.map(function(m){ return 'a '+m+' entrou em '+doyToStr(FLEET_META[m].ent); }).join(', '):''),
       title:'Clique pra ver quais'})
@@ -3078,6 +3112,7 @@ function renderHeatmap(agg){
   }
   function cellValue(list){
     var ses = buildSessions(list.filter(isValidDesemp), false).filter(function(s){ return s.desemp!==null; });
+    if(EMP.somaNaCelula) return ses.length ? clampDesemp(ses.reduce(function(a,s){ return a+s.desemp; },0)) : null;
     return ses.length ? ses.reduce(function(a,s){ return a+clampDesemp(s.desemp); },0)/ses.length : null;
   }
   var tbody = '';
@@ -3246,7 +3281,7 @@ function renderTurnos(){
 
   document.getElementById('pd-turnos-totais').innerHTML =
     '<div class="pd-stat-card pd-card"><div class="pd-stat-label">Total previsto</div><div class="pd-stat-value">'+fmtInt(agg.sumPrev)+'</div></div>'+
-    '<div class="pd-stat-card pd-card"><div class="pd-stat-label">Total fabricado</div><div class="pd-stat-value" style="color:#4dabf7">'+fmtInt(agg.sumBoas)+'</div></div>'+
+    '<div class="pd-stat-card pd-card"><div class="pd-stat-label">Total fabricado</div><div class="pd-stat-value" style="color:#4dabf7">'+fmtInt(agg.boasTela)+'</div></div>'+
     '<div class="pd-stat-card pd-card"><div class="pd-stat-label">Total refugo</div><div class="pd-stat-value" style="color:#ef4444">'+fmtInt(agg.sumRefugos)+'</div></div>';
 
   var turnosPresentes = Array.from(new Set(agg.filtered.map(effectiveTurno))).sort(function(a,b){
@@ -3270,6 +3305,8 @@ function renderTurnos(){
     var sessions = buildSessions(turnoOk, false);
     var sumBoasT=0, sumPrevT=0; sessions.forEach(function(s){ sumBoasT+=s.boas; sumPrevT+=s.prev; });
     var desempT = sumPrevT>0 ? sumBoasT/sumPrevT*100 : 0;
+    // Vitalbor: média dos quadradinhos do turno (a mesma régua do mapa e do relatório Looker), não Σ boas ÷ Σ previstas.
+    if(EMP.somaNaCelula){ var mqT = mediaDosQuadradinhos(sessions); desempT = mqT===null ? 0 : mqT; }
     var sumRefT=0, sumBoasRT=0; turnoRef.forEach(function(r){ sumRefT+=r[6]||0; sumBoasRT+=creditedBoas(r); });
     var refugoT = (sumRefT+sumBoasRT)>0 ? sumRefT/(sumRefT+sumBoasRT)*100 : 0;
 
@@ -3356,10 +3393,10 @@ function renderMaquinas(){
   buildSessions(agg.okRows, false).forEach(function(s){
     if(s.desemp===null || !perM[s.m]) return;
     var k = s.day+'_'+s.m+'_'+EMP.bucketDe(s.turno);
-    if(!cell[k]) cell[k] = {m:s.m, day:s.day, sum:0, n:0};
-    cell[k].sum += clampDesemp(s.desemp); cell[k].n++;
+    if(!cell[k]) cell[k] = {m:s.m, day:s.day, c:novaCelula()};
+    somarNaCelula(cell[k].c, s.desemp);
   });
-  Object.keys(cell).forEach(function(k){ var c=cell[k], v=c.sum/c.n, pm=perM[c.m]; pm.s+=v; pm.n++; if(isClosedProdDay(c.day)) pm.sE+=v; });
+  Object.keys(cell).forEach(function(k){ var c=cell[k], v=valorDaCelula(c.c), pm=perM[c.m]; pm.s+=v; pm.n++; if(isClosedProdDay(c.day)) pm.sE+=v; });
   var turnoVisto = {};
   agg.filtered.forEach(function(r){
     if(!perM[r[1]] || !isClosedProdDay(r[0])) return; // mesma base do "de N dia(s)" e da eficiência
@@ -5187,131 +5224,172 @@ document.getElementById('pd-cfg-apply').addEventListener('click', function(){
   STATE.custoOperadorDiasUteis = parseFloat(document.getElementById('pd-cfg-custo-dias').value)||21;
   switchView('geral', 'painel');
 });
-// Busca os dados via JSONP (tag <script>), não fetch() -- uma resposta do Apps Script (ContentService)
-// nunca carrega o cabeçalho Access-Control-Allow-Origin liberando outra origem, então um fetch()
-// daqui de fora do Google (Vercel/GitHub Pages) tem a chamada bloqueada pelo navegador mesmo que o
-// Apps Script processe e responda com sucesso -- é um erro de CORS, não um erro do nosso código. Uma
-// tag <script src="..."> não sofre essa restrição, então é isso que usamos: o servidor (Code.gs,
-// doGet com &callback=NOME) embrulha os dados numa chamada de função em vez de devolver JSON puro.
-function fetchRowsFromWebApp(){
+/* ---------- Conversa com o App da Web (leitura e gravação) ----------
+ * fetch() SEM cookies (credentials:'omit'). A resposta do Apps Script libera qualquer origem
+ * (Access-Control-Allow-Origin: *), então dá pra ler daqui de fora do Google -- testado em 27/11/2026
+ * com os dois App da Web (Juntas e Vitalbor).
+ * Sem cookies o pedido chega ANÔNIMO e igual pra todo mundo: a conta Google logada no navegador
+ * (pessoal, corporativa, ou várias ao mesmo tempo) não interfere mais. Com a tag <script> antiga, os
+ * cookies da conta iam junto e, com e-mail corporativo, o Google podia responder uma tela de login ou de
+ * bloqueio no lugar dos dados ("Não consegui carregar os dados").
+ * Reserva: se o fetch falhar por outro motivo (navegador antigo, rede estranha), tenta o JSONP antigo.
+ * A via que funcionou na leitura é a usada nas gravações -- nunca as duas na mesma gravação. */
+var MODO_WEBAPP = null;   // 'fetch' | 'jsonp': o que funcionou na última leitura
+function urlWebApp(params){ return WEBAPP_URL + (WEBAPP_URL.indexOf('?')===-1 ? '?' : '&') + params; }
+function erroTempo(ms){ var e = new Error('Tempo esgotado ('+Math.round(ms/1000)+' s) esperando o App da Web.'); e.tempo = true; return e; }
+/** 'nome({...});' ou JSON puro -> objeto. Página no lugar dos dados (login, erro do Google) -> erro com .pagina. */
+function lerRespostaWebApp(txt){
+  var t = String(txt||'').trim(), m = t.match(/^[\w$.]+\(([\s\S]*)\)\s*;?\s*$/);
+  if(m) t = m[1];
+  try { return JSON.parse(t); }
+  catch(e){ var er = new Error('O App da Web respondeu uma página em vez dos dados.'); er.pagina = true; throw er; }
+}
+function viaFetch(params, ms){
   return new Promise(function(resolve, reject){
-    var callbackName = '__pdJsonpCallback_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
-    var script = document.createElement('script');
-    var timeoutId;
-    function cleanup(){
-      delete window[callbackName];
-      if(script.parentNode) script.parentNode.removeChild(script);
-      clearTimeout(timeoutId);
-    }
-    window[callbackName] = function(data){
-      cleanup();
-      if(data && !Array.isArray(data) && data.error){ reject(new Error(data.error)); return; }
-      if(!Array.isArray(data)){ reject(new Error('Resposta inesperada do servidor -- não veio uma lista de apontamentos. Confira se a URL termina em /exec e se o App da Web está implantado com acesso "Qualquer pessoa".')); return; }
-      if(data.length === 0){ reject(new Error('A planilha respondeu, mas não tem nenhum apontamento válido. Rode debugColunas() no Apps Script (Ver → Registros) pra ver o motivo.')); return; }
-      resolve(data);
-    };
-    timeoutId = setTimeout(function(){
-      cleanup();
-      reject(new Error('Tempo esgotado (20s) esperando resposta do App da Web -- confira se a URL em WEBAPP_URL está certa e se a implantação está ativa.'));
-    }, 20000);
-    script.onerror = function(){
-      cleanup();
-      reject(new Error('Não consegui carregar o script do App da Web -- confira se a URL termina em /exec e se a implantação está ativa (Implantar → Gerenciar implantações).'));
-    };
-    var sep = WEBAPP_URL.indexOf('?')===-1 ? '?' : '&';
-    script.src = WEBAPP_URL + sep + 'format=json&callback=' + callbackName;
+    if(typeof fetch!=='function'){ reject(new Error('navegador sem fetch')); return; }
+    var ctrl = typeof AbortController==='function' ? new AbortController() : null, acabou = false;
+    var timer = setTimeout(function(){ if(acabou) return; acabou = true; if(ctrl) ctrl.abort(); reject(erroTempo(ms)); }, ms);
+    fetch(urlWebApp(params+'&callback=__pdResp'), {credentials:'omit', cache:'no-store', signal: ctrl ? ctrl.signal : undefined})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
+      .then(function(txt){ if(acabou) return; var dado = lerRespostaWebApp(txt); acabou = true; clearTimeout(timer); resolve(dado); })   // erro de leitura cai no catch abaixo
+      .catch(function(e){ if(acabou) return; acabou = true; clearTimeout(timer); reject(e); });
+  });
+}
+function viaJsonp(params, ms){
+  return new Promise(function(resolve, reject){
+    var cb = '__pdJsonp_'+Date.now()+'_'+Math.floor(Math.random()*1e6), script = document.createElement('script'), acabou = false, timer;
+    function fim(err, data){ if(acabou) return; acabou = true; delete window[cb]; if(script.parentNode) script.parentNode.removeChild(script); clearTimeout(timer); if(err) reject(err); else resolve(data); }
+    window[cb] = function(data){ fim(null, data); };
+    timer = setTimeout(function(){ fim(erroTempo(ms)); }, ms);
+    script.onerror = function(){ fim(new Error('não consegui falar com o App da Web')); };
+    // carregou sem chamar o callback: veio página (login, App da Web antigo) em vez de dados
+    script.onload = function(){ setTimeout(function(){ var e = new Error('O App da Web respondeu uma página em vez dos dados.'); e.pagina = true; fim(e); }, 0); };
+    script.src = urlWebApp(params+'&callback='+cb);
     document.head.appendChild(script);
   });
+}
+/** Leitura: fetch sem cookies; se falhar (menos por tempo esgotado), tenta JSONP. */
+function lerWebApp(params, ms){
+  ms = ms || 45000;
+  return viaFetch(params, ms).then(function(d){ MODO_WEBAPP = 'fetch'; return d; }, function(err){
+    if(err && err.tempo) throw err;
+    return viaJsonp(params, ms).then(function(d){ MODO_WEBAPP = 'jsonp'; return d; });
+  });
+}
+/** Gravação: uma via só (a que funcionou na leitura) -- tentar as duas poderia gravar duas vezes. */
+function gravarWebApp(params, ms){ return MODO_WEBAPP==='jsonp' ? viaJsonp(params, ms||30000) : viaFetch(params, ms||30000); }
+function explicarErroLeitura(err){
+  if(err && err.tempo) return 'Tempo esgotado (45 s) esperando a planilha responder. Tente de novo; se continuar, confira a implantação do App da Web (Implantar → Gerenciar implantações).';
+  if(err && err.pagina) return 'O App da Web respondeu uma página em vez dos dados. Confira se a implantação está com acesso "Qualquer pessoa" e se a URL termina em /exec.';
+  var det = err && /^HTTP \d+/.test(err.message||'') ? ' (resposta '+err.message+')' : '';
+  return 'Não consegui falar com o App da Web'+det+'. Confira a internet e se a URL termina em /exec.';
+}
+
+/** Apontamentos. forcar=true pede leitura nova da planilha (o App da Web da Vitalbor guarda uma cópia por 5 min). */
+function fetchRowsFromWebApp(forcar){
+  return lerWebApp('format=json'+(forcar?'&atualizar=1':''), 45000).then(function(data){
+    if(data && !Array.isArray(data) && data.error) throw new Error(data.error);
+    if(!Array.isArray(data)) throw new Error('Resposta inesperada do servidor -- não veio uma lista de apontamentos. Confira se a URL termina em /exec e se o App da Web está implantado com acesso "Qualquer pessoa".');
+    if(data.length === 0) throw new Error('A planilha respondeu, mas não tem nenhum apontamento válido. Rode debugColunas() no Apps Script (Ver → Registros) pra ver o motivo.');
+    return data;
+  }, function(err){ throw new Error(explicarErroLeitura(err)); });
 }
 
 /**
- * Busca o status das máquinas (manutenção/parada/sem operador/outro) via JSONP. Diferente de
- * fetchRowsFromWebApp, NUNCA rejeita -- status é um extra (pra colorir células vazias), não algo
- * essencial pra ver o dashboard, então se der erro ou demorar demais não trava o carregamento do resto.
- *
+ * Status das máquinas (manutenção/parada/sem operador/outro). NUNCA rejeita -- status é um extra (pra colorir
+ * células vazias), não algo essencial pra ver o dashboard.
  * Resolve com um ARRAY quando a leitura deu certo (inclusive [] = ninguém registrou status ainda) e com
- * null quando FALHOU (rede, timeout, erro do servidor). A diferença importa: antes as duas coisas
- * viravam [], e uma falha apagava todas as marcas da tela sem avisar ninguém.
+ * null quando FALHOU (rede, timeout, erro do servidor). A diferença importa: uma falha não pode apagar as
+ * marcas da tela sem avisar ninguém.
  */
 function fetchStatusMapFromWebApp(){
-  return new Promise(function(resolve){
-    var callbackName = '__pdJsonpStatusCallback_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
-    var script = document.createElement('script');
-    var timeoutId;
-    function cleanup(){
-      delete window[callbackName];
-      if(script.parentNode) script.parentNode.removeChild(script);
-      clearTimeout(timeoutId);
-    }
-    window[callbackName] = function(data){ cleanup(); resolve(Array.isArray(data) ? data : null); };
-    timeoutId = setTimeout(function(){ cleanup(); resolve(null); }, 20000);
-    script.onerror = function(){ cleanup(); resolve(null); };
-    var sep = WEBAPP_URL.indexOf('?')===-1 ? '?' : '&';
-    script.src = WEBAPP_URL + sep + 'format=status&callback=' + callbackName;
-    document.head.appendChild(script);
-  });
+  return lerWebApp('format=status', 30000).then(function(data){ return Array.isArray(data) ? data : null; }, function(){ return null; });
 }
 
-/** Busca a aba de limpeza/acabamento -- mesmo padrão do status: nunca rejeita, é um extra (página
- * própria), então se falhar ou demorar, resolve com [] e a página de Limpeza mostra "sem dados"
- * em vez de travar o resto do dashboard. */
+/** Aba de limpeza/acabamento: nunca rejeita (página própria); se falhar, [] e a página mostra "sem dados". */
 function fetchLimpezaFromWebApp(){
   if(!EMP.limpeza) return Promise.resolve([]); // a Vitalbor não tem a aba de limpeza/acabamento
-  return new Promise(function(resolve){
-    var callbackName = '__pdJsonpLimpezaCallback_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
-    var script = document.createElement('script');
-    var timeoutId;
-    function cleanup(){
-      delete window[callbackName];
-      if(script.parentNode) script.parentNode.removeChild(script);
-      clearTimeout(timeoutId);
-    }
-    window[callbackName] = function(data){ cleanup(); resolve(Array.isArray(data) ? data : []); };
-    timeoutId = setTimeout(function(){ cleanup(); resolve([]); }, 20000);
-    script.onerror = function(){ cleanup(); resolve([]); };
-    var sep = WEBAPP_URL.indexOf('?')===-1 ? '?' : '&';
-    script.src = WEBAPP_URL + sep + 'format=limpeza&callback=' + callbackName;
-    document.head.appendChild(script);
-  });
+  return lerWebApp('format=limpeza', 30000).then(function(data){ return Array.isArray(data) ? data : []; }, function(){ return []; });
 }
 
-/** Frota da aba Maquinas (Code.gs, ?format=frota) via JSONP. Nunca rejeita: resolve com {fonte, aba, maquinas,
- * avisos} quando deu certo e com null quando não (rede, timeout, ou App da Web ANTIGO -- esse devolve a página
- * HTML no lugar do JSONP: o script "carrega" sem chamar o callback, e o onload resolve null na hora em vez de
- * esperar os 20 s do timeout). */
-function fetchFleetFromWebApp(){
-  return new Promise(function(resolve){
-    var callbackName = '__pdJsonpFrotaCallback_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
-    var script = document.createElement('script');
-    var done = false, timeoutId;
-    function finish(v){
-      if(done) return; done = true;
-      delete window[callbackName];
-      if(script.parentNode) script.parentNode.removeChild(script);
-      clearTimeout(timeoutId);
-      resolve(v);
-    }
-    window[callbackName] = function(data){ finish(data && Array.isArray(data.maquinas) && data.maquinas.length ? data : null); };
-    timeoutId = setTimeout(function(){ finish(null); }, 20000);
-    script.onerror = function(){ finish(null); };
-    script.onload = function(){ setTimeout(function(){ finish(null); }, 0); };
-    var sep = WEBAPP_URL.indexOf('?')===-1 ? '?' : '&';
-    script.src = WEBAPP_URL + sep + 'format=frota&callback=' + callbackName;
-    document.head.appendChild(script);
+/** Frota da aba Maquinas (?format=frota). Nunca rejeita: {fonte, aba, maquinas, avisos, ...} quando deu certo,
+ * null quando não (rede, tempo, ou App da Web ANTIGO sem ?format=frota -- aí vale a lista embutida). */
+function fetchFleetFromWebApp(forcar){
+  return lerWebApp('format=frota'+(forcar?'&atualizar=1':''), 45000).then(function(data){
+    return data && Array.isArray(data.maquinas) && data.maquinas.length ? data : null;
+  }, function(){ return null; });
+}
+
+/* ---------- Cópia local dos dados: a dash abre na hora ----------
+ * Ler a planilha leva de 5 a 20 s. A dash guarda neste navegador (IndexedDB) a última leitura de cada
+ * empresa e, ao abrir, mostra essa cópia NA HORA, já buscando a versão nova por trás. Quando a nova chega,
+ * a tela se atualiza sozinha (mantém página e filtros). O topo mostra de quando são os dados e
+ * "atualizando…" enquanto busca. Primeira visita num navegador: carrega do jeito normal. */
+var COPIA_VERSAO = 1, BANCO_LOCAL = null, DADOS_GERADOS_EM = null, ATUALIZANDO_DADOS = false;
+function abrirBancoLocal(){
+  if(!BANCO_LOCAL) BANCO_LOCAL = new Promise(function(resolve){
+    try {
+      var req = indexedDB.open('pd-dash', 1);
+      req.onupgradeneeded = function(){ req.result.createObjectStore('dados'); };
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ resolve(null); };
+      req.onblocked = function(){ resolve(null); };
+    } catch(e){ resolve(null); }
+  });
+  return BANCO_LOCAL;
+}
+function comPrazo(promessa, ms, padrao){ return Promise.race([promessa, new Promise(function(r){ setTimeout(function(){ r(padrao); }, ms); })]); }
+function lerCopiaLocal(){
+  return comPrazo(abrirBancoLocal().then(function(db){
+    if(!db) return null;
+    return new Promise(function(resolve){
+      try {
+        var rq = db.transaction('dados', 'readonly').objectStore('dados').get(EMP.id);
+        rq.onsuccess = function(){ var v = rq.result; resolve(v && v.versao===COPIA_VERSAO && v.url===WEBAPP_URL && Array.isArray(v.rows) && v.rows.length ? v : null); };
+        rq.onerror = function(){ resolve(null); };
+      } catch(e){ resolve(null); }
+    });
+  }), 1500, null);
+}
+/** Junta 'parcial' ({rows, frota, geradoEm} ou {status}) na cópia desta empresa. Falha em silêncio: é só um atalho. */
+function gravarCopiaLocal(parcial){
+  abrirBancoLocal().then(function(db){
+    if(!db) return;
+    try {
+      var st = db.transaction('dados', 'readwrite').objectStore('dados'), rq = st.get(EMP.id);
+      rq.onsuccess = function(){
+        var v = (rq.result && rq.result.versao===COPIA_VERSAO && rq.result.url===WEBAPP_URL) ? rq.result : {versao:COPIA_VERSAO, url:WEBAPP_URL};
+        Object.keys(parcial).forEach(function(k){ v[k] = parcial[k]; });
+        v.salvoEm = Date.now();
+        try { st.put(v, EMP.id); } catch(e){}
+      };
+    } catch(e){}
   });
 }
+/** Hora da leitura da planilha: o App da Web da Vitalbor manda frota.geradoEm (pode ser a cópia de até 5 min). */
+function horaDaLeitura(frota){ var t = frota && frota.geradoEm ? Date.parse(frota.geradoEm) : NaN; return isFinite(t) ? t : Date.now(); }
 
 /** Busca de novo apontamentos + frota (+ status e limpeza em seguida) e redesenha a tela. Usada pelo botão de
  * atualizar do topo e depois de gravar uma máquina no Cadastro. */
-function recarregarDados(){
-  return Promise.all([fetchRowsFromWebApp(), fetchFleetFromWebApp()]).then(function(res){
+function recarregarDados(forcar){
+  return Promise.all([fetchRowsFromWebApp(forcar), fetchFleetFromWebApp(forcar)]).then(function(res){
     // Frota: só troca se a releitura deu certo (uma falha momentânea não derruba a lista que já estava valendo).
     if(res[1]) setFleetInfo(res[1]);
+    var ultimoAntes = LATEST_DOY, seguiaFim = STATE.endDoy===ultimoAntes, seguiaInicio = STATE.startDoy===DEFAULT_START_DOY;
     ROWS = res[0];
     LATEST_DOY = ROWS.reduce(function(m,r){ return r[0]>m?r[0]:m; }, 0);
     TODAY_DOY = LATEST_DOY;
     rebuildProdDays();
-    document.getElementById('pd-date-end').max = doyToISO(LATEST_DOY);
+    if(LATEST_DOY !== ultimoAntes){
+      // Chegou dia novo (ex.: a tela abriu com a cópia de ontem): quem estava vendo "até o último dia" continua vendo.
+      DEFAULT_START_DOY = firstDayOfMonthDoy(LATEST_DOY);
+      if(seguiaFim) STATE.endDoy = LATEST_DOY;
+      if(seguiaFim && seguiaInicio) STATE.startDoy = DEFAULT_START_DOY;
+      initDateInputs();
+    } else document.getElementById('pd-date-end').max = doyToISO(LATEST_DOY);
+    DADOS_GERADOS_EM = horaDaLeitura(res[1]);
+    var copia = {rows: ROWS, geradoEm: DADOS_GERADOS_EM}; if(res[1]) copia.frota = res[1];
+    gravarCopiaLocal(copia);
     populateGlobalFilterOptions();
     renderAll();
     renderAvisos();
@@ -5324,8 +5402,8 @@ document.getElementById('pd-refresh-btn').addEventListener('click', function(){
   var btn = this;
   btn.disabled = true;
   var svg = btn.querySelector('svg'); if(svg) svg.style.animation = 'spin 0.8s linear infinite';
-  recarregarDados()
-    .then(function(){ btn.disabled = false; if(svg) svg.style.animation = ''; })
+  recarregarDados(true)
+    .then(function(){ btn.disabled = false; if(svg) svg.style.animation = ''; hideStatusBanner('dados'); })
     .catch(function(err){
       alert('Não consegui buscar dados novos: ' + err.message);
       btn.disabled = false;
@@ -5337,29 +5415,15 @@ document.getElementById('pd-refresh-btn').addEventListener('click', function(){
  * {ok:true,...}; rejeita com um Error já explicado pra tela: erro do Code.gs, App da Web na versão antiga (responde
  * a página HTML, sem chamar o callback), sem rede ou sem resposta. */
 function jsonpAcao(params){
-  return new Promise(function(resolve, reject){
-    var cb = '__pdJsonpAcao_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
-    var script = document.createElement('script');
-    var done = false, timeoutId;
-    function fim(err, data){
-      if(done) return; done = true;
-      delete window[cb];
-      if(script.parentNode) script.parentNode.removeChild(script);
-      clearTimeout(timeoutId);
-      if(err) reject(err); else resolve(data);
-    }
-    window[cb] = function(data){
-      if(data && data.error) fim(new Error(data.error));
-      else if(!data || !data.ok) fim(new Error('Resposta inesperada do App da Web — nada foi confirmado.'));
-      else fim(null, data);
-    };
-    timeoutId = setTimeout(function(){ fim(new Error('O App da Web não respondeu em 30 s — confira a internet e veja na aba Maquinas se gravou antes de tentar de novo.')); }, 30000);
-    script.onerror = function(){ fim(new Error('Não consegui falar com o App da Web (sem internet ou implantação fora do ar). Nada foi gravado.')); };
-    script.onload = function(){ setTimeout(function(){ fim(new Error('O App da Web ainda está na versão antiga e não sabe gravar máquinas: publique a nova versão do Code.gs (Implantar → Gerenciar implantações → lápis → Nova versão → Implantar).')); }, 0); };
-    var q = Object.keys(params).map(function(k){ return encodeURIComponent(k)+'='+encodeURIComponent(params[k]==null ? '' : params[k]); }).join('&');
-    var sep = WEBAPP_URL.indexOf('?')===-1 ? '?' : '&';
-    script.src = WEBAPP_URL + sep + q + '&callback=' + cb;
-    document.head.appendChild(script);
+  var q = Object.keys(params).map(function(k){ return encodeURIComponent(k)+'='+encodeURIComponent(params[k]==null ? '' : params[k]); }).join('&');
+  return gravarWebApp(q, 30000).then(function(data){
+    if(data && data.error) throw new Error(data.error);
+    if(!data || !data.ok) throw new Error('Resposta inesperada do App da Web — nada foi confirmado.');
+    return data;
+  }, function(err){
+    if(err && err.tempo) throw new Error('O App da Web não respondeu em 30 s — confira a internet e veja na aba Maquinas se gravou antes de tentar de novo.');
+    if(err && err.pagina) throw new Error('O App da Web ainda está na versão antiga e não sabe gravar máquinas: publique a nova versão do Code.gs (Implantar → Gerenciar implantações → lápis → Nova versão → Implantar).');
+    throw new Error('Não consegui falar com o App da Web (sem internet ou implantação fora do ar). Nada foi gravado.');
   });
 }
 
@@ -5468,7 +5532,7 @@ document.addEventListener('click', function(e){ if(avisosAbertos() && !e.target.
 
 document.getElementById('pd-status-banner').addEventListener('click', function(e){
   if(e.target.closest('.pd-banner-close')){ hideStatusBanner(); return; }
-  if(e.target.closest('.pd-banner-retry')){ loadStatusMap(); }
+  if(e.target.closest('.pd-banner-retry')){ if(STATUS_BANNER_SOURCE==='dados') atualizarPorTras(); else loadStatusMap(); }
 });
 
 function doyToISO(doy){ var d=new Date(DATE_BASE+doy*86400000); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'); }
@@ -5483,10 +5547,11 @@ function initDateInputs(){
   startEl.max = endEl.value;
 }
 /** Hora em que os dados foram lidos da planilha (chip do topo e, no celular, embaixo do título). */
+function textoHora(t){ var d = new Date(t || Date.now()), p=function(n){return String(n).padStart(2,'0');}; return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes()); }
 function marcarHoraDosDados(){
-  var now=new Date(), p=function(n){return String(n).padStart(2,'0');};
-  document.getElementById('pd-updated-value').textContent = p(now.getDate())+'/'+p(now.getMonth()+1)+'/'+now.getFullYear()+' '+p(now.getHours())+':'+p(now.getMinutes());
-  document.getElementById('pd-pupd').textContent = 'Dados de '+p(now.getDate())+'/'+p(now.getMonth()+1)+'/'+now.getFullYear()+' '+p(now.getHours())+':'+p(now.getMinutes());
+  var quando = textoHora(DADOS_GERADOS_EM), extra = ATUALIZANDO_DADOS ? ' · atualizando…' : '';
+  document.getElementById('pd-updated-value').textContent = quando + extra;
+  document.getElementById('pd-pupd').textContent = 'Dados de ' + quando + extra;
   var pill = document.getElementById('pd-npill'), pillT = document.getElementById('pd-npill-t');
   var embutida = FLEET_INFO.fonte!=='aba';
   pill.classList.toggle('pd-npill-warn', embutida);
@@ -5578,8 +5643,15 @@ if(!WEBAPP_URL || WEBAPP_URL.indexOf('COLE_AQUI') !== -1){
 } else {
   // Apontamentos e frota (aba Maquinas) em paralelo: a frota é pequena e chega junto. Se o App da Web for
   // a versão antiga (sem ?format=frota), fetchFleetFromWebApp resolve null na hora e vale a lista embutida.
+  lerCopiaLocal().then(function(copia){ if(copia) iniciarComCopia(copia); else iniciarDoZero(); });
+}
+/** Sem cópia neste navegador: espera a planilha (com a tela de carregando). */
+function iniciarDoZero(){
   Promise.all([fetchRowsFromWebApp(), fetchFleetFromWebApp()]).then(function(res){
     setFleetInfo(res[1]);
+    DADOS_GERADOS_EM = horaDaLeitura(res[1]);
+    var copia = {rows: res[0], geradoEm: DADOS_GERADOS_EM}; if(res[1]) copia.frota = res[1];
+    gravarCopiaLocal(copia);
     bootDashboardWithData(res[0]);
     // Status é um extra (colore células vazias) -- carrega em paralelo, DEPOIS de já ter mostrado
     // o dashboard com os dados principais. Se demorar ou falhar, o dashboard já está usável do
@@ -5590,6 +5662,25 @@ if(!WEBAPP_URL || WEBAPP_URL.indexOf('COLE_AQUI') !== -1){
       if(STATE.activeView==='limpeza') renderLimpeza();
     });
   }).catch(showLoadError);
+}
+/** Com cópia: mostra na hora e busca a versão nova por trás. */
+function iniciarComCopia(copia){
+  setFleetInfo(copia.frota || null);
+  if(Array.isArray(copia.status)) STATUS_MAP = buildStatusMap(copia.status);
+  DADOS_GERADOS_EM = copia.geradoEm || copia.salvoEm;
+  ATUALIZANDO_DADOS = true;
+  bootDashboardWithData(copia.rows);
+  atualizarPorTras();
+}
+function atualizarPorTras(){
+  ATUALIZANDO_DADOS = true; marcarHoraDosDados();
+  return recarregarDados(false).then(function(){
+    ATUALIZANDO_DADOS = false; marcarHoraDosDados(); hideStatusBanner('dados');
+  }, function(err){
+    ATUALIZANDO_DADOS = false; marcarHoraDosDados();
+    showStatusBanner('dados', 'warn', '<b>Não consegui buscar os dados novos da planilha.</b> A tela mostra a última leitura salva neste navegador ('+
+      textoHora(DADOS_GERADOS_EM)+'). '+escAttr(err && err.message ? err.message : err), true);
+  });
 }
 
 // Sincroniza a barra de rolagem de cima (finta, só pra dar acesso rápido ao scroll horizontal
