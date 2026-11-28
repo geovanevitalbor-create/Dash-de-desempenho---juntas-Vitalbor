@@ -1241,10 +1241,16 @@
                       <button type="button" data-metric="efi" aria-pressed="false">Eficiência</button>
                       <button type="button" data-metric="ref" class="only-mobile" aria-pressed="false">Refugo</button>
                     </div>
+                    <div class="pd-segm" id="pd-chart-range-seg" role="group" aria-label="Período do gráfico (separado dos filtros de cima)">
+                      <button type="button" data-range="1s" aria-pressed="false">1 semana</button>
+                      <button type="button" data-range="1m" class="on" aria-pressed="true">1 mês</button>
+                      <button type="button" data-range="6m" aria-pressed="false">6 meses</button>
+                      <button type="button" data-range="1a" aria-pressed="false">1 ano</button>
+                    </div>
                   </div>
                 </div>
                 <div id="pd-chart-perf"></div>
-                <div class="pd-snote" id="pd-chart-perf-note">Segue o período e os filtros de cima · clique num ponto para abrir os apontamentos do dia</div>
+                <div class="pd-snote" id="pd-chart-perf-note">Não segue os filtros de cima · faixa azul = período filtrado no topo · clique num ponto para abrir os apontamentos do dia</div>
               </section>
               <section class="pd-card pd-sp4" id="pd-card-resumo">
                 <div class="pd-shead"><div><div class="pd-stitle"><span class="pd-sbar"></span><span class="pd-stag">PERÍODO</span><span>Resumo do período</span></div></div></div>
@@ -1259,7 +1265,7 @@
                   </div>
                 </div>
                 <div id="pd-chart-scrap"></div>
-                <div class="pd-snote">Segue o período e os filtros de cima · clique num ponto para abrir os apontamentos do dia</div>
+                <div class="pd-snote">Mesmo período do gráfico de cima, sem os filtros do topo · clique num ponto para abrir os apontamentos do dia</div>
               </section>
               <section class="pd-card pd-sp4 only-desktop-block" id="pd-card-semapont">
                 <div class="pd-shead">
@@ -1904,7 +1910,7 @@ function firstDayOfMonthDoy(doy){
 }
 var DEFAULT_START_DOY = 0;
 
-var STATE = { startDoy:0, endDoy:0, metaDesemp:80, metaRefugo:2, metaEfic:70, activeView:'geral', activeSub:'painel', activeSubs:{}, chartMetric:'des', heatMetric:'des', heatParadas:true, sortKey:'desemp', sortDir:'asc', refugoView:'tudo', limpezaView:'ferramenta', limpezaDrill:null, custoOperadorSalario:2500, custoOperadorFator:1.5, custoOperadorDiasUteis:21, minDesemp:0, maxDesemp:120, turnoFilter:[], operadorFilter:[], maquinaFilter:[], ferramentaFilter:[], chartRange:'all', selectedMachine:null, turnosSortKey:null, turnosSortDir:'asc', showHelpText:true,
+var STATE = { startDoy:0, endDoy:0, metaDesemp:80, metaRefugo:2, metaEfic:70, activeView:'geral', activeSub:'painel', activeSubs:{}, chartMetric:'des', chartRange:'1m', heatMetric:'des', heatParadas:true, sortKey:'desemp', sortDir:'asc', refugoView:'tudo', limpezaView:'ferramenta', limpezaDrill:null, custoOperadorSalario:2500, custoOperadorFator:1.5, custoOperadorDiasUteis:21, minDesemp:0, maxDesemp:120, turnoFilter:[], operadorFilter:[], maquinaFilter:[], ferramentaFilter:[], selectedMachine:null, turnosSortKey:null, turnosSortDir:'asc', showHelpText:true,
   turnoRanges:[ {name:'Comercial', start:'07:30', end:'17:28'}, {name:'Manhã', start:'06:15', end:'12:30'}, {name:'Tarde', start:'12:20', end:'21:15'}, {name:'Noite', start:'21:00', end:'06:30'} ] };
 function turnoCategory(raw){
   if(EMP.categoria) return EMP.categoria(raw);
@@ -2247,9 +2253,12 @@ function computeAgg(startDoy,endDoy){
  * Só dias com produção, e sem o dia em andamento (ver isClosedProdDay).
  * Refugo do dia continua ponderado por peças: refugos ÷ (refugos + boas).
  */
+/** Janela do gráfico (STATE.chartRange: '1s'|'1m'|'6m'|'1a'), terminando no último dia com apontamento.
+ * SEPARADA dos filtros de cima, a pedido (28/11/2026): filtrar o relatório não mexe no gráfico. */
+function chartRangeCutoffDoy(){ return LATEST_DOY - ((PRESET_DIAS[STATE.chartRange] || 30) - 1); }
 function computeFullHistoryDaily(){
-  // Nova cara (28/11/2026): o gráfico segue o período e os filtros de cima (antes tinha janela própria e ignorava os filtros).
-  var inRange = ROWS.filter(function(r){ return r[0]>=STATE.startDoy && r[0]<=STATE.endDoy; }).filter(matchesGlobalFilters);
+  var cutoff = chartRangeCutoffDoy();
+  var inRange = ROWS.filter(function(r){ return r[0]>=cutoff; });
   var okRows = inRange.filter(isValidDesemp);
   var refRows = inRange.filter(function(r){ return r[7]!==null && r[7]>=0 && r[7]<=100; });
   var byDay = {};
@@ -3125,7 +3134,7 @@ function renderOverview(){
   renderOverviewCharts();
 }
 
-/** Gráficos do Painel: seguem o período e os filtros de cima. */
+/** Gráficos do Painel: período próprio (botões do cartão), sem os filtros de cima -- a faixa azul marca o período filtrado. */
 function renderOverviewCharts(){
   var full = computeFullHistoryDaily();
   var mobile = isMobile();
@@ -5192,6 +5201,12 @@ document.getElementById('pd-limpeza-table').addEventListener('click', function(e
   LIMPEZA_SORT.dir = (LIMPEZA_SORT.key===k && LIMPEZA_SORT.dir==='asc') ? 'desc' : 'asc';
   LIMPEZA_SORT.key = k;
   renderLimpeza();
+});
+document.getElementById('pd-chart-range-seg').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-range]'); if(!b) return;
+  STATE.chartRange = b.dataset.range;
+  document.querySelectorAll('#pd-chart-range-seg button[data-range]').forEach(function(x){ var on = x===b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on?'true':'false'); });
+  renderOverviewCharts();
 });
 document.getElementById('pd-chart-metric-seg').addEventListener('click', function(e){
   var b = e.target.closest('button[data-metric]'); if(!b) return;
