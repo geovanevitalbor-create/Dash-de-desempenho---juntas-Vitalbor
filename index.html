@@ -1041,6 +1041,37 @@
     .pd-datas{flex:0 0 auto;}
     .pd-filterbar > .pd-ffiltros-btn{flex:1 1 auto;min-height:42px;}
   }
+
+  /* ===== PARÂMETROS (dedo duro, 28/11/2026) ===== */
+  .pd-par-nav{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+  #pd-par-dia-card .pd-shead{flex-wrap:wrap;gap:10px;}
+  .pd-par-seta{width:34px;height:34px;border-radius:9px;border:1px solid var(--border-2);background:rgba(255,255,255,.03);color:var(--text);
+    font-size:20px;line-height:1;cursor:pointer;font-family:var(--font-ui);}
+  .pd-par-seta:hover:not(:disabled){background:rgba(255,255,255,.08);}
+  .pd-par-seta:disabled{opacity:.35;cursor:default;}
+  .pd-par-seta:focus-visible, .pd-par-data:focus-visible{outline:2px solid var(--accent, #93c5fd);outline-offset:2px;}
+  .pd-par-data{height:34px;border-radius:9px;border:1px solid var(--border-2);background:rgba(255,255,255,.03);color:var(--text);
+    padding:0 8px;font-family:var(--font-ui);font-size:13px;color-scheme:dark;}
+  .pd-par-turno{margin-top:14px;}
+  .pd-par-turno:first-child{margin-top:4px;}
+  .pd-par-thead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 6px;}
+  .pd-par-tnome{font-family:var(--font-ui);font-weight:700;font-size:14px;color:var(--text);}
+  .pd-par-tcont{font-family:var(--font-ui);font-size:12px;color:var(--text-dim);}
+  .pd-par-cf{color:#f87171;font-weight:700;}
+  .pd-par-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .pd-par-tab{table-layout:fixed;width:100%;min-width:920px;}
+  .pd-par-tab td, .pd-par-tab th{overflow:hidden;text-overflow:ellipsis;}
+  .pd-par-tab td, .pd-par-tab th, .pd-par-rank td, .pd-par-rank th{white-space:nowrap;}
+  .pd-par-paradas{color:var(--text-dim);font-size:12px;line-height:1.6;padding:8px 10px 2px;}
+  .pd-par-plbl{font-family:var(--font-ui);font-weight:600;margin-right:4px;}
+  .pd-par-pmaq{font-family:var(--font-ui);white-space:nowrap;}
+  .pd-par-maq{font-family:var(--font-ui);font-weight:700;}
+  .pd-table td.pd-par-ok{color:#4ade80;font-weight:700;}
+  .pd-table td.pd-par-alto{color:#f87171;font-weight:700;}
+  .pd-table tr.pd-par-falta td{background:rgba(220,38,38,.07);}
+  .pd-par-barra{display:inline-block;vertical-align:middle;width:64px;height:6px;border-radius:999px;background:rgba(255,255,255,.07);margin-right:8px;overflow:hidden;}
+  .pd-par-barra span{display:block;height:100%;border-radius:999px;}
+  .pd-par-rank tfoot td{font-weight:700;border-top:1px solid var(--border-2);}
 </style>
 </head>
 <body>
@@ -1120,6 +1151,7 @@
             <button class="pd-nitem pd-nav-item" type="button" data-view="maquinas" data-sub="frota"><span class="pd-ndot"></span><span class="pd-nitxt">Frota</span></button>
             <button class="pd-nitem pd-nav-item" type="button" data-view="maquinas" data-sub="paradas"><span class="pd-ndot"></span><span class="pd-nitxt">Paradas registradas</span></button>
             <button class="pd-nitem pd-nav-item" type="button" data-view="maquinas" data-sub="apontparadas"><span class="pd-ndot"></span><span class="pd-nitxt">Paradas no apontamento</span><span class="pd-nnovo">novo</span></button>
+            <button class="pd-nitem pd-nav-item" type="button" data-view="maquinas" data-sub="parametros"><span class="pd-ndot"></span><span class="pd-nitxt">Parâmetros</span><span class="pd-nnovo">novo</span></button>
             <button class="pd-nitem pd-nav-item" type="button" data-view="maquinas" data-sub="ferramentas"><span class="pd-ndot"></span><span class="pd-nitxt">Ferramentas (percentil)</span></button>
             <button class="pd-nitem pd-nav-item" type="button" data-view="maquinas" data-sub="cadastro"><span class="pd-ndot"></span><span class="pd-nitxt">Cadastro de máquinas</span></button>
           </div>
@@ -1396,6 +1428,32 @@
                 <button type="button" class="pd-fchip" id="pd-apar-chip" hidden></button>
               </div>
               <div class="pd-scrollbox"><table class="pd-table" id="pd-apar-table"></table></div>
+            </section>
+            <div class="pd-aviso pd-aviso-warn" id="pd-par-aviso" data-sub="parametros" hidden></div>
+            <div class="pd-kgrid" id="pd-kpis-par" data-sub="parametros"></div>
+            <details class="pd-dica" id="pd-par-dica" data-sub="parametros"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Como esta página conta</summary><div class="pd-dica-txt" id="pd-par-dica-txt"></div></details>
+            <section class="pd-card" id="pd-par-dia-card" data-sub="parametros">
+              <div class="pd-shead">
+                <div>
+                  <div class="pd-stitle"><span class="pd-sbar"></span><span class="pd-stag">DIA</span><span>Coleta do dia</span></div>
+                  <div class="pd-ssub" id="pd-par-dia-sub">—</div>
+                </div>
+                <div class="pd-par-nav">
+                  <button type="button" class="pd-par-seta" id="pd-par-ant" aria-label="Dia anterior" title="Dia anterior">‹</button>
+                  <input type="date" class="pd-par-data" id="pd-par-data" aria-label="Escolher o dia">
+                  <button type="button" class="pd-par-seta" id="pd-par-prox" aria-label="Próximo dia" title="Próximo dia">›</button>
+                </div>
+              </div>
+              <div id="pd-par-turnos"></div>
+            </section>
+            <section class="pd-card" id="pd-par-rank-card" data-sub="parametros">
+              <div class="pd-shead">
+                <div>
+                  <div class="pd-stitle"><span class="pd-sbar"></span><span class="pd-stag">PERÍODO</span><span>Coleta por máquina no período</span></div>
+                  <div class="pd-ssub" id="pd-par-rank-sub">—</div>
+                </div>
+              </div>
+              <div class="pd-par-scroll"><table class="pd-table pd-par-rank" id="pd-par-rank"></table></div>
             </section>
           <div class="pd-card" data-sub="ferramentas">
             <div class="pd-card-title" style="margin-bottom:2px;">Ferramentas — percentil de injetadas</div>
@@ -1696,7 +1754,7 @@
               <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-dim);white-space:nowrap;"><input type="checkbox" id="pd-cfg-show-help" checked style="width:16px;height:16px;accent-color:var(--brand-green);cursor:pointer;"> Mostrar</label></div>
             </div>
             <div style="margin-top:16px;"><button class="pd-btn" id="pd-cfg-apply">Aplicar</button></div>
-            <p class="pd-versao">Versão desta dash: <b>2026-11-28.1</b></p>
+            <p class="pd-versao">Versão desta dash: <b>2026-11-28.2</b></p>
           </div>
           </div>
 
@@ -1803,6 +1861,9 @@ function bucketNome(id){ return bucketInfo(id).nome; }
 function bucketRotulo(id){ var b = bucketInfo(id); return b.nome+' ('+b.curto+(b.desc ? ' — '+b.desc : '')+')'; }
 function novoPorBucket(){ var o = {}; BKS().forEach(function(b){ o[b] = []; }); return o; }
 var WEBAPP_URL = EMP.url;
+// PREENCHA AQUI a URL do App da Web dos parâmetros (Code_Parametros.gs, o mesmo para as duas empresas), terminando em /exec.
+// Vazia = a tela Máquinas › Parâmetros mostra o passo a passo para publicar.
+var PARAMETROS_URL = '';
 
 var ROWS = [];
 var DATE_BASE = Date.UTC(2026,0,1);
@@ -4914,6 +4975,347 @@ function renderRelatorios(){
 }
 
 // ---------------------------------------------------------------------------------------------------
+// PARÂMETROS DE MÁQUINA (dedo duro, 28/11/2026). As coletas vêm do App da Web de parâmetros
+// (Code_Parametros.gs: lê as planilhas de respostas do formulário "Controle de parâmetros" das duas
+// empresas) e são cruzadas com os apontamentos que a dash já tem. Regra pedida: "faça do que já tem,
+// não invente nada" -- ideal só o que está na planilha, turno só o informado (ou o horário, na Juntas).
+//   FALTOU   = máquina com peças boas > 0 naquele dia e turno, sem nenhuma coleta.
+//   COLETADO = teve coleta (uma linha por coleta).   PARADA = não produziu e não coletou.
+// ---------------------------------------------------------------------------------------------------
+var PARAM_CACHE = {};   // empresa -> {status:'carregando'|'ok'|'erro'|'vazio', linhas, erro, geradoEm, faltando, promessa}
+var PARAM_PARSE = {chave:null, coletas:[]};
+/** Número de uma célula como a planilha mostra ("12,7", "74.9", "1.234,5"). Texto ("1/0", "#N/A") -> null. */
+function numParam(s){
+  var t = String(s==null?'':s).trim();
+  if(!t || !/^-?[\d.,]+$/.test(t)) return null;
+  if(t.indexOf(',')>=0) t = t.replace(/\./g,'').replace(',','.');
+  var x = Number(t);
+  return isFinite(x) ? x : null;
+}
+/** Nome de máquina comparável: sem acento/espaço/traço e sem zero à esquerda ("INJETORA-01" = "INJETORA 1"). */
+function normNomeMaq(s){
+  return String(s==null?'':s).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'')
+    .replace(/\d+/g, function(n){ return String(Number(n)); });
+}
+/** Máquina da coleta -> número da injetora na frota. Número puro (Juntas: "170") vale como está;
+ * nome (Vitalbor: "INJETORA-01", "INJETORA - HORIZONTAL") casa com o nome da aba MAQUINAS. Não achou -> null. */
+function idMaquinaParam(raw){
+  var t = String(raw==null?'':raw).trim();
+  if(!t) return null;
+  if(/^\d+$/.test(t)) return Number(t);
+  var alvo = normNomeMaq(t);
+  for(var i=0;i<FLEET.length;i++){ var f = FLEET_META[FLEET[i]]; if(f && f.nome && normNomeMaq(f.nome)===alvo) return FLEET[i]; }
+  var m = t.match(/^INJ(?:ETORA)?\W*(\d+)$/i);   // "INJ 103" na Juntas (aba sem nome de máquina)
+  if(m && FLEET_META[Number(m[1])] && !FLEET_META[Number(m[1])].nome) return Number(m[1]);
+  return null;
+}
+var PERIODO_CATEGORIA = {DIA:'Manhã', MANHA:'Manhã', A:'Manhã', TARDE:'Tarde', B:'Tarde', NOITE:'Noite', C:'Noite'};
+/** Horário dentro da Noite configurada em Ajustes (atravessa a meia-noite). */
+function dentroDaNoite(min){
+  var rg = null; (STATE.turnoRanges||[]).forEach(function(r){ if(r.name==='Noite') rg = r; });
+  if(!rg) return false;
+  var hm = function(t){ var p = String(t||'').split(':'); return (+p[0]||0)*60 + (+p[1]||0); };
+  var s = hm(rg.start), e = hm(rg.end);
+  return s > e ? (min >= s || min < e) : (min >= s && min < e);
+}
+/** Turno (coluna do mapa) da coleta. Com período informado no formulário, vale ele. Sem período: a Juntas
+ * usa o horário (Noite de Ajustes = N, resto = D); a Vitalbor não adivinha (coleta antiga, antes de 28/05/2026). */
+function bucketDaColeta(c){
+  var cat = PERIODO_CATEGORIA[normNomeMaq(c.periodo)];
+  if(cat) return EMP.bucketDe(cat);
+  if(EMP.id==='juntas' && c.min!==null && c.min!==undefined) return dentroDaNoite(c.min) ? 'N' : 'D';
+  return null;
+}
+/** Linha do App da Web [dia, hora, maquina, periodo, peca, material, vulc, ciclo, peso, cicloIdeal, pesoIdeal, liberado, quem, obs] -> coleta. */
+function coletaDe(l){
+  var hm = /^(\d{1,2}):(\d{2})$/.exec(l[1]||'');
+  var c = {d:l[0], hora:l[1]||'', min: hm ? (+hm[1])*60 + (+hm[2]) : null, maqRaw:l[2]||'', periodo:l[3]||'', peca:l[4]||'', material:l[5]||'',
+    vulc:l[6]||'', ciclo:l[7]||'', peso:l[8]||'', cicloIdeal:l[9]||'', pesoIdeal:l[10]||'', lib:l[11]||'', quem:l[12]||'', obs:l[13]||''};
+  c.n = {vulc:numParam(c.vulc), ciclo:numParam(c.ciclo), peso:numParam(c.peso), cicloIdeal:numParam(c.cicloIdeal), pesoIdeal:numParam(c.pesoIdeal)};
+  c.m = idMaquinaParam(c.maqRaw);
+  c.b = bucketDaColeta(c);
+  return c;
+}
+/** Ideal da planilha (Vitalbor). Ciclo acima do ideal = 'alto', até o ideal = 'ok'. Peso só é julgado com peso
+ * ideal maior que 0 (0, vazio e #N/A ficam sem cor). Sem ideal (Juntas) -> null. */
+function avaliarColeta(c){
+  var n = c.n || {}, tem = function(v){ return v!==null && v!==undefined && !isNaN(v); };
+  return {
+    ciclo: tem(n.cicloIdeal) && n.cicloIdeal>0 && tem(n.ciclo) ? (n.ciclo>n.cicloIdeal ? 'alto' : 'ok') : null,
+    peso: tem(n.pesoIdeal) && n.pesoIdeal>0 && tem(n.peso) ? (n.peso>n.pesoIdeal ? 'alto' : 'ok') : null
+  };
+}
+/** Busca as coletas da empresa da tela. Nunca rejeita: o resultado fica em PARAM_CACHE[empresa]. */
+function carregarParametros(forcar){
+  var emp = EMP.id;
+  if(!PARAMETROS_URL){ PARAM_CACHE[emp] = {status:'vazio'}; return Promise.resolve(); }
+  var atual = PARAM_CACHE[emp];
+  if(atual && atual.status==='carregando' && atual.promessa) return atual.promessa;
+  var reg = {status:'carregando', linhas: atual && atual.linhas || null, geradoEm: atual && atual.geradoEm || null, faltando: atual && atual.faltando || []};
+  PARAM_CACHE[emp] = reg;
+  reg.promessa = lerWebApp('empresa='+emp+(forcar?'&atualizar=1':''), 45000, PARAMETROS_URL).then(function(d){
+    if(d && d.error) throw new Error(d.error);
+    if(!d || !Array.isArray(d.linhas)) throw new Error('O App da Web de parâmetros respondeu algo diferente das coletas. Confira se a URL em PARAMETROS_URL termina em /exec.');
+    reg.status = 'ok'; reg.linhas = d.linhas; reg.geradoEm = d.geradoEm || null; reg.faltando = d.faltando || []; reg.erro = null;
+  }).catch(function(err){
+    reg.status = 'erro';
+    var transporte = err && (err.tempo || err.pagina || /^HTTP \d+|navegador sem fetch|não consegui falar|Failed to fetch|NetworkError|Load failed/i.test(err.message||''));
+    reg.erro = transporte ? explicarErroLeitura(err) : String(err && err.message || err);
+  }).then(function(){
+    reg.promessa = null;
+    if(PARAM_CACHE[emp]===reg && EMP.id===emp && STATE.activeView==='maquinas' && STATE.activeSub==='parametros') renderAll();
+  });
+  return reg.promessa;
+}
+/** Situação das coletas da empresa da tela: {status:'vazio'|'nada'|'carregando'|'ok'|'erro', coletas, erro, geradoEm, faltando}. */
+function estadoParam(){
+  if(!PARAMETROS_URL) return {status:'vazio', coletas:[], faltando:[]};
+  var reg = PARAM_CACHE[EMP.id];
+  if(!reg) return {status:'nada', coletas:[], faltando:[]};
+  var coletas = [];
+  if(reg.linhas){
+    var noite = ''; (STATE.turnoRanges||[]).forEach(function(r){ if(r.name==='Noite') noite = r.start+'-'+r.end; });
+    var chave = EMP.id+'|'+reg.geradoEm+'|'+reg.linhas.length+'|'+FLEET.join(',')+'|'+noite;
+    if(PARAM_PARSE.chave!==chave) PARAM_PARSE = {chave:chave, coletas: reg.linhas.map(coletaDe)};
+    coletas = PARAM_PARSE.coletas;
+  }
+  return {status:reg.status, coletas:coletas, erro:reg.erro||null, geradoEm:reg.geradoEm||null, faltando:reg.faltando||[]};
+}
+/** {'dia_máquina_turno': true} de cada máquina-turno com peças boas no intervalo (todos os operadores e peças). */
+function producaoTurnos(d0, d1){
+  var o = {};
+  ROWS.forEach(function(r){ if(r[0]<d0 || r[0]>d1 || !(r[4]>0)) return; o[r[0]+'_'+r[1]+'_'+turnoBucket(r)] = true; });
+  return o;
+}
+function passaFiltroMaquina(m){ var f = STATE.maquinaFilter || []; return !f.length || m===null || f.indexOf(String(m))!==-1; }
+function ehAcimaDoIdeal(c){ var a = avaliarColeta(c); return a.ciclo==='alto' || a.peso==='alto'; }
+/** O dia na tela: começa no último dia do período do topo e volta para ele quando o período muda. */
+var PARAM_UI = {dia:null, fimRef:null};
+function refPeriodoParam(){ return STATE.startDoy+'_'+STATE.endDoy; }
+function diaParam(){
+  if(PARAM_UI.dia===null || PARAM_UI.fimRef!==refPeriodoParam()){ PARAM_UI.dia = STATE.endDoy; PARAM_UI.fimRef = refPeriodoParam(); }
+  return PARAM_UI.dia;
+}
+/** Até onde as setas andam: último dia com apontamento ou com coleta (a coleta de hoje aparece antes do apontamento). */
+function limitesDiaParam(){
+  var cs = estadoParam().coletas, ini = DEFAULT_START_DOY, fim = LATEST_DOY;
+  if(ROWS.length) ini = ROWS.reduce(function(m, r){ return r[0]<m ? r[0] : m; }, ROWS[0][0]);
+  cs.forEach(function(c){ if(c.d<ini) ini = c.d; if(c.d>fim) fim = c.d; });
+  return {ini:ini, fim:fim};
+}
+/** Situação de cada máquina em cada turno do dia d (filtros de Máquina e Turno do topo valem). */
+function resumoDiaParam(d){
+  var est = estadoParam(), prod = producaoTurnos(d, d), bks = bucketsNoFiltro();
+  var ran = {}; Object.keys(prod).forEach(function(k){ ran[Number(k.split('_')[1])] = true; });
+  var porChave = {}, semTurno = [], extras = {}, foraDaFrota = {}, doDia = [];
+  est.coletas.forEach(function(c){
+    if(c.d!==d || !passaFiltroMaquina(c.m)) return;
+    if(c.b!==null && bks.indexOf(c.b)===-1) return;
+    doDia.push(c);
+    if(c.b===null){ semTurno.push(c); return; }
+    var id = c.m!==null ? String(c.m) : 'x:'+normNomeMaq(c.maqRaw);
+    (porChave[id+'_'+c.b] = porChave[id+'_'+c.b] || []).push(c);
+    if(c.m!==null) extras[c.m] = true; else foraDaFrota[id] = c.maqRaw;
+  });
+  var maqs = fleetOnDay(d, ran);
+  Object.keys(extras).map(Number).forEach(function(m){ if(maqs.indexOf(m)===-1) maqs.push(m); });
+  maqs.sort(function(a, b){ return a-b; });
+  var porHora = function(a, b){ return (a.min===null ? 9999 : a.min) - (b.min===null ? 9999 : b.min); };
+  var R = {porBucket:{}, semTurno:semTurno.sort(porHora), faltou:0, coletado:0, paradas:0, produzidos:0, coletadosProduzidos:0, acima:0, nColetas:doDia.length};
+  bks.forEach(function(b){
+    var falta = [], col = [], par = [];
+    maqs.forEach(function(m){
+      var cs = porChave[m+'_'+b] || [], produziu = !!prod[d+'_'+m+'_'+b];
+      if(produziu) R.produzidos++;
+      if(cs.length){ R.coletado++; if(produziu) R.coletadosProduzidos++; cs.sort(porHora).forEach(function(c){ col.push({m:m, nome:nomeInj(m), status:'COLETADO', coleta:c}); }); }
+      else if(produziu){ R.faltou++; falta.push({m:m, nome:nomeInj(m), status:'FALTOU', coleta:null}); }
+      else { R.paradas++; par.push({m:m, nome:nomeInj(m), status:'PARADA', coleta:null}); }
+    });
+    Object.keys(foraDaFrota).forEach(function(id){
+      var cs = porChave[id+'_'+b] || [];
+      if(cs.length){ R.coletado++; cs.sort(porHora).forEach(function(c){ col.push({m:null, nome:c.maqRaw, status:'COLETADO', coleta:c}); }); }
+    });
+    R.porBucket[b] = falta.concat(col, par);
+  });
+  doDia.forEach(function(c){ if(ehAcimaDoIdeal(c)) R.acima++; });
+  return R;
+}
+/** Por máquina, no período: turnos com produção (P), quantos deles tiveram coleta (C), por turno, e coletas acima do ideal. Pior primeiro. */
+function rankingParam(d0, d1){
+  var est = estadoParam(), prod = producaoTurnos(d0, d1), bks = bucketsNoFiltro(), col = {}, acima = {}, nCol = {};
+  est.coletas.forEach(function(c){
+    if(c.d<d0 || c.d>d1 || c.m===null || c.b===null || bks.indexOf(c.b)===-1 || !passaFiltroMaquina(c.m)) return;
+    col[c.d+'_'+c.m+'_'+c.b] = true;
+    nCol[c.m] = (nCol[c.m]||0) + 1;
+    if(ehAcimaDoIdeal(c)) acima[c.m] = (acima[c.m]||0) + 1;
+  });
+  var porM = {};
+  Object.keys(prod).forEach(function(k){
+    var p = k.split('_'), m = Number(p[1]), b = p[2];
+    if(bks.indexOf(b)===-1 || !passaFiltroMaquina(m)) return;
+    var o = porM[m] = porM[m] || {m:m, P:0, C:0, porB:{}}, ob = o.porB[b] = o.porB[b] || {P:0, C:0};
+    o.P++; ob.P++;
+    if(col[k]){ o.C++; ob.C++; }
+  });
+  return Object.keys(porM).map(function(k){ var o = porM[k]; o.F = o.P - o.C; o.pct = o.C / o.P * 100; o.acima = acima[o.m] || 0; o.nColetas = nCol[o.m] || 0; return o; })
+    .sort(function(a, b){ return (a.pct - b.pct) || (b.F - a.F) || (a.m - b.m); });
+}
+
+var DIA_SEMANA = ['dom','seg','ter','qua','qui','sex','sáb'];
+function diaComSemana(d){ return doyToStr(d)+' ('+DIA_SEMANA[new Date(DATE_BASE + d*86400000).getUTCDay()]+')'; }
+/** Segundos -> "m:ss" (o Looker mostra 00:02:36). Texto que não é número aparece como foi digitado. */
+function fmtCiclo(n, raw){
+  if(n===null || n===undefined) return raw ? escStatusHtml(raw) : '—';
+  var s = Math.round(n);
+  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function fmtValorParam(n, raw){
+  if(n===null || n===undefined) return raw ? escStatusHtml(raw) : '—';
+  return n%1 ? fmtDec(n, 1) : fmtInt(n);
+}
+function pillLiberacao(t){
+  var n = normNomeMaq(t);
+  if(!n) return '—';
+  if(n.indexOf('NAO')===0) return '<span class="pd-pill pd-p-bad">'+escStatusHtml(t)+'</span>';
+  if(n.indexOf('CONDICION')>=0) return '<span class="pd-pill pd-p-warn">'+escStatusHtml(t)+'</span>';
+  return escStatusHtml(t);
+}
+var PILL_SITUACAO = {FALTOU:'pd-p-bad', COLETADO:'pd-p-ok', PARADA:'pd-p-mut'};
+function avisoParamHtml(txt){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div>'+txt+'</div>'; }
+
+function linhaParamHtml(x, comIdeal){
+  var c = x.coleta, cls = x.status==='FALTOU' ? ' class="pd-par-falta"' : '';
+  var sit = '<td class="pd-par-sit"><span class="pd-pill '+PILL_SITUACAO[x.status]+'">'+x.status+'</span></td>';
+  var tit = c && c.obs ? ' title="'+escAttr('Observação: '+c.obs)+'"' : '';
+  var abre = '<tr data-status="'+x.status+'" data-m="'+(x.m===null ? '' : x.m)+'"'+cls+tit+'><td class="pd-par-maq">'+escStatusHtml(x.nome)+'</td>'+sit;
+  if(!c) return abre + '<td class="pd-par-hora">—</td>' + (comIdeal ? '<td>—</td><td class="pd-par-peso">—</td><td>—</td><td>—</td><td class="pd-par-ciclo">—</td><td>—</td><td>—</td>'
+    : '<td>—</td><td>—</td><td>—</td><td class="pd-par-peso">—</td><td>—</td><td class="pd-par-ciclo">—</td><td>—</td>') + '</tr>';
+  var av = avaliarColeta(c), cor = function(v){ return v==='alto' ? ' pd-par-alto' : (v==='ok' ? ' pd-par-ok' : ''); };
+  var hora = '<td class="pd-par-hora">'+(c.hora ? escStatusHtml(c.hora) : '—')+'</td>';
+  var peso = '<td class="pd-par-peso'+cor(av.peso)+'">'+fmtValorParam(c.n.peso, c.peso)+'</td>';
+  var vulc = '<td>'+fmtValorParam(c.n.vulc, c.vulc)+'</td>';
+  var ciclo = '<td class="pd-par-ciclo'+cor(av.ciclo)+'">'+fmtCiclo(c.n.ciclo, c.ciclo)+'</td>';
+  var lib = '<td>'+pillLiberacao(c.lib)+'</td>';
+  if(comIdeal){
+    var pid = c.n.pesoIdeal>0 ? fmtValorParam(c.n.pesoIdeal) : '<span title="sem peso ideal na planilha">—</span>';
+    var cid = c.n.cicloIdeal>0 ? fmtCiclo(c.n.cicloIdeal) : '—';
+    return abre + hora + '<td>'+escStatusHtml(c.peca || '—')+'</td>' + peso + '<td>'+pid+'</td>' + vulc + ciclo + '<td>'+cid+'</td>' + lib + '</tr>';
+  }
+  return abre + hora + '<td>'+escStatusHtml(c.quem || '—')+'</td><td>'+escStatusHtml(c.peca || '—')+'</td><td>'+escStatusHtml(c.material || '—')+'</td>' + peso + vulc + ciclo + lib + '</tr>';
+}
+/* Situação logo depois da máquina (no celular é o que aparece sem rolar); paradas numa linha só no fim. */
+var COLS_PARAM = {
+  ideal: [['Máquina',15],['Situação',10],['Hora',7],['Ferramenta',12],['Peso total (g)',9],['Peso ideal (g)',9],['Vulcanização (s)',10],['Ciclo',7],['Ciclo ideal',8],['Liberação',13]],
+  sem: [['Máquina',14],['Situação',10],['Hora',7],['Quem coletou',10],['Ferramenta',12],['Material',12],['Peso (g)',8],['Vulcanização (s)',10],['Ciclo',7],['Liberação',10]]
+};
+function tabelaParamHtml(linhas, comIdeal){
+  var cols = COLS_PARAM[comIdeal ? 'ideal' : 'sem'];
+  var ativas = linhas.filter(function(x){ return x.status!=='PARADA'; }), paradas = linhas.filter(function(x){ return x.status==='PARADA'; });
+  var corpo = ativas.map(function(x){ return linhaParamHtml(x, comIdeal); }).join('');
+  // as paradas ficam FORA da tabela larga: no celular a linha quebra na largura da tela em vez de sumir à direita
+  var linhaParadas = paradas.length ? '<div class="pd-par-paradas"><span class="pd-par-plbl">Parada (sem produção e sem coleta):</span> '+
+    paradas.map(function(x){ return '<span class="pd-par-pmaq" data-status="PARADA" data-m="'+x.m+'">'+escStatusHtml(x.nome)+'</span>'; }).join('<span class="pd-par-psep"> · </span>')+'</div>' : '';
+  if(!corpo) return linhaParadas || '<div class="pd-empty">Nenhuma máquina neste turno.</div>';
+  return '<div class="pd-par-scroll"><table class="pd-table pd-par-tab"><colgroup>'+cols.map(function(c){ return '<col style="width:'+c[1]+'%">'; }).join('')+'</colgroup>'+
+    '<thead><tr>'+cols.map(function(c){ return '<th>'+c[0]+'</th>'; }).join('')+'</tr></thead><tbody>'+corpo+'</tbody></table></div>'+linhaParadas;
+}
+
+function renderParametros(){
+  var est = estadoParam(), aviso = document.getElementById('pd-par-aviso');
+  var kp = document.getElementById('pd-kpis-par'), turnos = document.getElementById('pd-par-turnos');
+  var rank = document.getElementById('pd-par-rank'), comIdeal = EMP.id==='vitalbor';
+  if(est.status==='nada'){ carregarParametros(false); est = estadoParam(); }
+  document.getElementById('pd-par-dica-txt').innerHTML = (comIdeal
+    ? 'As coletas vêm da planilha "Controle de parâmetros (respostas)". O turno é o "período" escolhido no formulário (DIA = Manhã, TARDE = Tarde); coletas antes de 28/05/2026 não têm período e aparecem como "turno não informado", fora da conta por turno. '
+    : 'As coletas vêm da planilha "Controle de parâmetros (respostas) - JUNTAS". O formulário não pergunta o turno: vale o horário da coleta — dentro do horário da Noite em Ajustes é Noturno, fora é Diurno. ')+
+    '<b>FALTOU</b> = a máquina teve peças boas apontadas naquele dia e turno e ninguém coletou. <b>COLETADO</b> = uma linha por coleta. <b>PARADA</b> = não produziu e não coletou. '+
+    (comIdeal ? 'O ideal é o da própria planilha (colunas "tempo ideal de ciclo" e "Peso ideal"): ciclo acima do ideal fica vermelho, até o ideal fica verde; o peso só é julgado quando a planilha tem peso ideal maior que zero. '
+      : 'A planilha da Juntas não tem ideal, então os valores aparecem sem cor. ')+
+    'Os valores aparecem como foram digitados. O ranking usa o período do topo; os filtros de Máquina e Turno valem, os de Operador e Peça não (a coleta não é do operador do apontamento).';
+
+  var msg = '';
+  if(est.status==='vazio') msg = 'Falta publicar o script de parâmetros. 1) Em script.google.com, crie um projeto novo e cole o arquivo Code_Parametros.gs. 2) Implantar → Nova implantação → App da Web → Executar como "Eu" → Quem pode acessar "Qualquer pessoa". 3) Cole a URL que termina em /exec no index.html, em PARAMETROS_URL.';
+  else if(est.status==='erro') msg = 'Não consegui ler as coletas de parâmetros: '+escStatusHtml(est.erro||'erro desconhecido')+(est.coletas.length ? ' Mostrando a última leitura que deu certo.' : '');
+  aviso.hidden = !msg; aviso.innerHTML = msg ? avisoParamHtml(msg) : '';
+
+  var semDados = !est.coletas.length;
+  ['pd-kpis-par','pd-par-dica','pd-par-dia-card','pd-par-rank-card'].forEach(function(id){ document.getElementById(id).hidden = semDados && (est.status==='vazio' || est.status==='erro'); });
+  if(semDados){
+    kp.innerHTML = ''; rank.innerHTML = '';
+    turnos.innerHTML = (est.status==='carregando' || est.status==='nada') ? '<div class="pd-empty">Carregando as coletas de parâmetros…</div>'
+      : (est.status==='ok' ? '<div class="pd-empty">A planilha de parâmetros ainda não tem nenhuma coleta.</div>' : '');
+    document.getElementById('pd-par-dia-sub').textContent = '—'; document.getElementById('pd-par-rank-sub').textContent = '—';
+    return;
+  }
+
+  var lim = limitesDiaParam(), d = diaParam();
+  if(d>lim.fim) d = PARAM_UI.dia = lim.fim;
+  if(d<lim.ini) d = PARAM_UI.dia = lim.ini;
+  var inp = document.getElementById('pd-par-data');
+  inp.min = doyToISO(lim.ini); inp.max = doyToISO(lim.fim); inp.value = doyToISO(d);
+  document.getElementById('pd-par-ant').disabled = d<=lim.ini;
+  document.getElementById('pd-par-prox').disabled = d>=lim.fim;
+
+  var R = resumoDiaParam(d), pct = R.produzidos ? R.coletadosProduzidos/R.produzidos*100 : null;
+  kp.className = 'pd-kgrid' + (comIdeal ? ' pd-kgrid-5' : '');
+  var cards = [
+    kpiCardHtml({tag:'div', id:'faltou', label:'Faltou', valor:fmtInt(R.faltou), value:R.faltou, cor:'#ef4444', corVal:R.faltou ? '#f87171' : null, sub:'turnos que produziram sem coleta'}),
+    kpiCardHtml({tag:'div', id:'coletado', label:'Coletado', valor:fmtInt(R.coletado), value:R.coletado, cor:'#22c55e', sub:'máquina-turnos com coleta'}),
+    kpiCardHtml({tag:'div', id:'pct', label:'Coleta no dia', valor: pct===null ? '—' : fmtDec(pct, 0), unidade: pct===null ? '' : '%', value:pct, cor:'#a78bfa',
+      sub: R.produzidos ? fmtInt(R.coletadosProduzidos)+' de '+fmtInt(R.produzidos)+' turnos com produção' : 'nenhum turno com produção'}),
+    kpiCardHtml({tag:'div', id:'paradas', label:'Paradas', valor:fmtInt(R.paradas), value:R.paradas, cor:'#9aa39d', sub:'sem produção e sem coleta'})
+  ];
+  if(comIdeal) cards.push(kpiCardHtml({tag:'div', id:'acima', label:'Acima do ideal', valor:fmtInt(R.acima), unidade: 'de '+fmtInt(R.nColetas), value:R.acima, cor:'#f59e0b',
+    corVal:R.acima ? '#fbbf24' : null, sub:'coletas com ciclo ou peso acima do ideal'}));
+  kp.innerHTML = cards.join('');
+
+  var nomesTurnos = bucketsNoFiltro().map(bucketNome);
+  document.getElementById('pd-par-dia-sub').textContent = diaComSemana(d)+' · '+nomesTurnos.join(', ').replace(/, ([^,]*)$/, ' e $1')+
+    (est.geradoEm ? ' · coletas lidas às '+String(new Date(est.geradoEm).toTimeString()).slice(0,5) : '')+(d>LATEST_DOY ? ' · dia ainda sem apontamento' : '');
+  var html = bucketsNoFiltro().map(function(b){
+    var ls = R.porBucket[b] || [], f = 0, c = 0, p = 0;
+    var vistos = {}; ls.forEach(function(x){ var k = x.m+'|'+x.nome; if(vistos[k]) return; vistos[k] = 1; if(x.status==='FALTOU') f++; else if(x.status==='COLETADO') c++; else p++; });
+    return '<div class="pd-par-turno" data-b="'+b+'"><div class="pd-par-thead"><span class="pd-par-tnome">'+escStatusHtml(bucketNome(b))+'</span>'+
+      '<span class="pd-par-tcont">'+(f ? '<b class="pd-par-cf">'+f+' faltou</b> · ' : '')+c+' coletado · '+p+' parada</span></div>'+tabelaParamHtml(ls, comIdeal)+'</div>';
+  }).join('');
+  if(R.semTurno.length){
+    html += '<div class="pd-par-turno" data-b=""><div class="pd-par-thead"><span class="pd-par-tnome">Turno não informado</span><span class="pd-par-tcont">coletas sem período no formulário</span></div>'+
+      tabelaParamHtml(R.semTurno.map(function(c){ return {m:c.m, nome:c.m!==null ? nomeInj(c.m) : c.maqRaw, status:'COLETADO', coleta:c}; }), comIdeal)+'</div>';
+  }
+  turnos.innerHTML = html;
+
+  var rk = rankingParam(STATE.startDoy, STATE.endDoy), bks = bucketsNoFiltro();
+  document.getElementById('pd-par-rank-sub').textContent = 'De '+doyToStr(STATE.startDoy)+' a '+doyToStr(STATE.endDoy)+' · % = turnos com produção que tiveram coleta · pior primeiro';
+  if(!rk.length){ rank.innerHTML = '<tbody><tr><td class="pd-empty">Nenhuma máquina produziu no período.</td></tr></tbody>'; return; }
+  var tot = {P:0, C:0, porB:{}, acima:0, n:0};
+  // Sem meta inventada: a regra é coletar em todo turno com produção, então só 100% fica verde.
+  var corPct = function(v){ return v===null ? 'var(--text-dim)' : (v>=100 ? '#22c55e' : 'var(--text)'); };
+  var celPct = function(v){ return '<span style="color:'+corPct(v)+'">'+fmtPct(v, 0)+'</span>'; };
+  var corpo = rk.map(function(o){
+    tot.P += o.P; tot.C += o.C; tot.acima += o.acima; tot.n += o.nColetas;
+    var porTurno = bks.map(function(b){ var x = o.porB[b]; if(x){ var t = tot.porB[b] = tot.porB[b] || {P:0, C:0}; t.P += x.P; t.C += x.C; } return '<td>'+(x ? celPct(x.C/x.P*100) : '—')+'</td>'; }).join('');
+    return '<tr data-m="'+o.m+'"><td class="pd-par-maq">'+escStatusHtml(nomeInj(o.m))+'</td>'+
+      '<td><div class="pd-par-barra"><span style="width:'+o.pct.toFixed(1)+'%;background:'+(o.pct>=100 ? '#22c55e' : '#a78bfa')+'"></span></div>'+celPct(o.pct)+'</td>'+
+      '<td'+(o.F ? ' class="pd-par-alto"' : '')+'>'+fmtInt(o.F)+'</td><td>'+fmtInt(o.P)+'</td>'+porTurno+
+      (comIdeal ? '<td>'+(o.nColetas ? fmtInt(o.acima)+' de '+fmtInt(o.nColetas) : '—')+'</td>' : '')+'</tr>';
+  }).join('');
+  var pctTot = tot.P ? tot.C/tot.P*100 : null;
+  rank.innerHTML = '<thead><tr><th>Máquina</th><th>Coleta</th><th>Faltou</th><th>Turnos com produção</th>'+bks.map(function(b){ return '<th>'+escStatusHtml(bucketNome(b))+'</th>'; }).join('')+
+    (comIdeal ? '<th>Acima do ideal</th>' : '')+'</tr></thead><tbody>'+corpo+'</tbody>'+
+    '<tfoot><tr><td>Total</td><td>'+celPct(pctTot)+'</td><td>'+fmtInt(tot.P-tot.C)+'</td><td>'+fmtInt(tot.P)+'</td>'+
+    bks.map(function(b){ var t = tot.porB[b]; return '<td>'+(t ? celPct(t.C/t.P*100) : '—')+'</td>'; }).join('')+
+    (comIdeal ? '<td>'+(tot.n ? fmtInt(tot.acima)+' de '+fmtInt(tot.n) : '—')+'</td>' : '')+'</tr></tfoot>';
+}
+function irParaDiaParam(d){
+  var lim = limitesDiaParam();
+  PARAM_UI.dia = Math.max(lim.ini, Math.min(lim.fim, d)); PARAM_UI.fimRef = refPeriodoParam();
+  renderAll();
+}
+document.getElementById('pd-par-ant').addEventListener('click', function(){ irParaDiaParam(diaParam()-1); });
+document.getElementById('pd-par-prox').addEventListener('click', function(){ irParaDiaParam(diaParam()+1); });
+document.getElementById('pd-par-data').addEventListener('change', function(){ if(this.value) irParaDiaParam(strToDoy(this.value)); });
+
+// ---------------------------------------------------------------------------------------------------
 // NAVEGAÇÃO (layout de 21/10): grupos no menu lateral, cada um com sub-páginas. Cada bloco de uma tela
 // (#view-X > [data-sub]) aparece só na sub-página dele. O menu começa recolhido (só ícones) e lembra a
 // escolha neste navegador; recolhido, clicar num ícone abre os sub-itens flutuando ao lado.
@@ -4931,6 +5333,7 @@ var NAV_META = {
   'maquinas:frota': {t:'Frota', d:'As injetoras da aba Maquinas, com desempenho, eficiência e refugo no período.'},
   'maquinas:paradas': {t:'Paradas registradas', d:'Tudo o que foi marcado nos quadradinhos "·" do mapa de calor: manutenção, parada não planejada, sem operador e outros motivos.'},
   'maquinas:apontparadas': {t:'Paradas no apontamento', d:'O que o operador respondeu em "Houve alguma parada de máquina?" no formulário: quantos apontamentos tiveram parada, por quê e em quais máquinas.'},
+  'maquinas:parametros': {t:'Parâmetros', d:'Em cada turno: quem coletou os parâmetros da injetora, quem rodou sem coletar e o que foi coletado'+(EMP.id==='vitalbor' ? ', com ciclo e peso comparados com o ideal da planilha.' : '.')},
   'maquinas:ferramentas': {t:'Ferramentas (percentil)', d:'Volume de injetadas de cada ferramenta, comparado com o das outras ferramentas do período.'},
   'maquinas:cadastro': {t:'Cadastro de máquinas', d:'A lista de injetoras vem da aba Maquinas da planilha, lida toda vez que o dashboard carrega.', semFiltros:true},
   'producao:resumo': {t:'Resumo', d:'Volume produzido no período, por material.'},
@@ -4960,7 +5363,7 @@ function renderAll(){ desenharTudo(); aplicarVocabulario(); }
 function desenharTudo(){
   var v = STATE.activeView, sub = STATE.activeSub;
   if(v==='geral'){ if(sub==='turnos') renderTurnos(); else if(sub==='comparativo') renderComparativo(); else renderOverview(); }
-  else if(v==='maquinas'){ if(sub==='paradas') renderParadas(); else if(sub==='apontparadas') renderParadasApont(); else if(sub==='cadastro') renderCadastro(); else renderMaquinas(); }
+  else if(v==='maquinas'){ if(sub==='paradas') renderParadas(); else if(sub==='apontparadas') renderParadasApont(); else if(sub==='parametros') renderParametros(); else if(sub==='cadastro') renderCadastro(); else renderMaquinas(); }
   else if(v==='producao') renderProducao();
   else if(v==='refugo') renderRefugo();
   else if(v==='limpeza') renderLimpeza();
@@ -5515,7 +5918,8 @@ document.getElementById('pd-cfg-apply').addEventListener('click', function(){
  * Reserva: se o fetch falhar por outro motivo (navegador antigo, rede estranha), tenta o JSONP antigo.
  * A via que funcionou na leitura é a usada nas gravações -- nunca as duas na mesma gravação. */
 var MODO_WEBAPP = null;   // 'fetch' | 'jsonp': o que funcionou na última leitura
-function urlWebApp(params){ return WEBAPP_URL + (WEBAPP_URL.indexOf('?')===-1 ? '?' : '&') + params; }
+/** base: outro App da Web (ex.: PARAMETROS_URL); sem base, o da empresa. */
+function urlWebApp(params, base){ var u = base || WEBAPP_URL; return u + (u.indexOf('?')===-1 ? '?' : '&') + params; }
 function erroTempo(ms){ var e = new Error('Tempo esgotado ('+Math.round(ms/1000)+' s) esperando o App da Web.'); e.tempo = true; return e; }
 /** 'nome({...});' ou JSON puro -> objeto. Página no lugar dos dados (login, erro do Google) -> erro com .pagina. */
 function lerRespostaWebApp(txt){
@@ -5524,18 +5928,18 @@ function lerRespostaWebApp(txt){
   try { return JSON.parse(t); }
   catch(e){ var er = new Error('O App da Web respondeu uma página em vez dos dados.'); er.pagina = true; throw er; }
 }
-function viaFetch(params, ms){
+function viaFetch(params, ms, base){
   return new Promise(function(resolve, reject){
     if(typeof fetch!=='function'){ reject(new Error('navegador sem fetch')); return; }
     var ctrl = typeof AbortController==='function' ? new AbortController() : null, acabou = false;
     var timer = setTimeout(function(){ if(acabou) return; acabou = true; if(ctrl) ctrl.abort(); reject(erroTempo(ms)); }, ms);
-    fetch(urlWebApp(params+'&callback=__pdResp'), {credentials:'omit', cache:'no-store', signal: ctrl ? ctrl.signal : undefined})
+    fetch(urlWebApp(params+'&callback=__pdResp', base), {credentials:'omit', cache:'no-store', signal: ctrl ? ctrl.signal : undefined})
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
       .then(function(txt){ if(acabou) return; var dado = lerRespostaWebApp(txt); acabou = true; clearTimeout(timer); resolve(dado); })   // erro de leitura cai no catch abaixo
       .catch(function(e){ if(acabou) return; acabou = true; clearTimeout(timer); reject(e); });
   });
 }
-function viaJsonp(params, ms){
+function viaJsonp(params, ms, base){
   return new Promise(function(resolve, reject){
     var cb = '__pdJsonp_'+Date.now()+'_'+Math.floor(Math.random()*1e6), script = document.createElement('script'), acabou = false, timer;
     function fim(err, data){ if(acabou) return; acabou = true; delete window[cb]; if(script.parentNode) script.parentNode.removeChild(script); clearTimeout(timer); if(err) reject(err); else resolve(data); }
@@ -5544,16 +5948,17 @@ function viaJsonp(params, ms){
     script.onerror = function(){ fim(new Error('não consegui falar com o App da Web')); };
     // carregou sem chamar o callback: veio página (login, App da Web antigo) em vez de dados
     script.onload = function(){ setTimeout(function(){ var e = new Error('O App da Web respondeu uma página em vez dos dados.'); e.pagina = true; fim(e); }, 0); };
-    script.src = urlWebApp(params+'&callback='+cb);
+    script.src = urlWebApp(params+'&callback='+cb, base);
     document.head.appendChild(script);
   });
 }
-/** Leitura: fetch sem cookies; se falhar (menos por tempo esgotado), tenta JSONP. */
-function lerWebApp(params, ms){
+/** Leitura: fetch sem cookies; se falhar (menos por tempo esgotado), tenta JSONP.
+ * base = outro App da Web (parâmetros): só lê, e não mexe na via usada nas gravações da empresa. */
+function lerWebApp(params, ms, base){
   ms = ms || 45000;
-  return viaFetch(params, ms).then(function(d){ MODO_WEBAPP = 'fetch'; return d; }, function(err){
+  return viaFetch(params, ms, base).then(function(d){ if(!base) MODO_WEBAPP = 'fetch'; return d; }, function(err){
     if(err && err.tempo) throw err;
-    return viaJsonp(params, ms).then(function(d){ MODO_WEBAPP = 'jsonp'; return d; });
+    return viaJsonp(params, ms, base).then(function(d){ if(!base) MODO_WEBAPP = 'jsonp'; return d; });
   });
 }
 /** Gravação: uma via só (a que funcionou na leitura) -- tentar as duas poderia gravar duas vezes. */
@@ -5674,6 +6079,9 @@ function recarregarDados(forcar){
     populateGlobalFilterOptions();
     renderAll();
     renderAvisos();
+    // Coletas de parâmetros: só relê se já tinham sido carregadas (quem nunca abriu a tela não paga a leitura).
+    var regParam = PARAM_CACHE[EMP.id];
+    if(regParam && regParam.status!=='carregando' && regParam.status!=='vazio') carregarParametros(forcar);
     loadStatusMap(); // antes só o F5 trazia marcas de status gravadas por outras pessoas
     fetchLimpezaFromWebApp().then(function(limpezaArr){ LIMPEZA_ROWS = limpezaArr; if(STATE.activeView==='limpeza') renderLimpeza(); });
     marcarHoraDosDados();
