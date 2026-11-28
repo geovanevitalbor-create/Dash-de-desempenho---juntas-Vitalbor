@@ -22,7 +22,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   /* Layout novo (21/10): linguagem visual do "Controle de Terceirização" -- fundo verde-escuro, Inter,
      cartões de vidro com barra colorida, etiquetas de seção. As CORES DO MAPA DE CALOR NÃO MUDARAM
@@ -37,8 +37,8 @@
     --brand-amber:#FBBF24; --brand-red:#DC2626;
     --accent-text:#7fd9a4;
     --card-bg:radial-gradient(260px 220px at 100% 0%, rgba(0,131,62,.11), transparent 70%), linear-gradient(160deg, rgba(18,24,20,.96), rgba(12,16,14,.96));
-    --font-ui:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
-    --font-num:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+    --font-ui:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --font-num:'Barlow Semi Condensed','Barlow',system-ui,sans-serif;
     --marca-rgb:0,131,62; --marca-btn:#15803d; --marca-btn-rgb:21,128,61; --outra-rgb:244,134,52; --outra-txt:#ffb27a;
   }
   *{box-sizing:border-box;}
@@ -880,10 +880,171 @@
     .pd-brow{grid-template-columns:1fr auto;}
     .pd-btrack{grid-column:1 / -1;}
   }
+
+  /* ======================= NOVA CARA (28/11/2026) =======================
+     Mesmas variáveis de cor de cada empresa (Juntas verde, Vitalbor laranja sobre azul-noite).
+     Aqui: Barlow, superfícies planas, rótulos em letra normal, números grandes, alternâncias com trilho,
+     menos bordas e nenhuma etiqueta em MAIÚSCULAS. As cores do mapa de calor não mudam. */
+  :root{ --raio:16px; --raio-p:11px; --trilho:rgba(0,0,0,.26); }
+  body{font-size:15px;font-feature-settings:"tnum" 1;
+    background:radial-gradient(1100px 520px at 0% -10%,rgba(var(--marca-rgb),.07),transparent 60%),var(--bg);}
+  .pd-top{background:transparent;min-height:64px;padding:10px 22px;}
+  .pd-pcrumb{display:none;}
+  .pd-ptitle{font:600 30px/1.1 var(--font-ui);letter-spacing:-.01em;}
+  .pd-pdesc{font-size:14px;color:var(--text-faint);}
+  /* cartões e títulos de seção */
+  .pd-card{background:var(--card);border:1px solid var(--border);border-radius:var(--raio);padding:18px 20px;box-shadow:none;}
+  .pd-stitle{font:600 17px var(--font-ui);letter-spacing:0;text-transform:none;gap:10px;color:var(--text);}
+  .pd-sbar, .pd-stag{display:none !important;}
+  .pd-ssub{font-size:13px;color:var(--text-faint);margin-top:3px;}
+  .pd-snote{font-size:12.5px;color:var(--text-faint);}
+  .pd-card-title, .pd-stat-label, .pd-modal-stat-label, .pd-modal-section-title, .pd-radial-gauge-label, .pd-kpi-label,
+  .pd-lz-costs-label, .pd-lz-label, .pd-lz-chart-title, .pd-chip-k, .pd-nhead-t, .pd-flyout-t, .pd-pill, .pd-cad-f, .pd-avp-head{
+    text-transform:none !important;letter-spacing:0 !important;}
+  .pd-card-title, .pd-stat-label, .pd-modal-stat-label, .pd-modal-section-title, .pd-kpi-label{font-family:var(--font-ui);font-weight:500;font-size:13.5px;color:var(--text-dim);}
+  /* indicadores */
+  .pd-kgrid{gap:14px;}
+  .pd-kcard{background:var(--card);border:1px solid var(--border);border-radius:var(--raio);padding:16px 18px 15px;transition:border-color .15s,background .15s;}
+  .pd-kcard:hover{border-color:var(--border-2);background:color-mix(in srgb, var(--card) 88%, white 4%);}
+  .pd-kbar{display:none !important;}
+  .pd-klbl{font:500 14px var(--font-ui);letter-spacing:0;text-transform:none;color:var(--text-dim);}
+  .pd-kval{font-family:var(--font-num);font-size:44px;font-weight:600;letter-spacing:-.01em;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums;}
+  .pd-kun{font-family:var(--font-num);font-size:21px;font-weight:500;color:var(--text-dim);margin-left:3px;}
+  .pd-ksub{font-size:13px;color:var(--text-faint);line-height:1.4;}
+  .pd-kmtxt{font-size:12px;color:var(--text-faint);}
+  .pd-stat-value, .pd-modal-stat-value, .pd-chip-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;}
+  /* alternâncias (Desempenho/Eficiência, Motivos/Operador...) */
+  .pd-segm{background:var(--trilho);border:none;border-radius:var(--raio-p);padding:3px;gap:0;}
+  .pd-segm button{min-height:34px;font:500 14px var(--font-ui);color:var(--text-dim);padding:0 14px;border-radius:8px;}
+  .pd-segm button:hover{color:var(--text);}
+  .pd-segm button.on{background:rgba(255,255,255,.09);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);}
+  /* botões */
+  .pd-btn{border-radius:var(--raio-p);font-family:var(--font-ui);font-weight:600;font-size:14px;}
+  .pd-btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-dim);}
+  .pd-btn-ghost:hover{color:var(--text);border-color:var(--border-2);}
+  .pd-ibtn, .pd-tgl{border-radius:var(--raio-p);}
+  /* listas e tabelas */
+  .pd-rrow{font-size:14px;padding:10px 0;border-bottom-color:var(--border);}
+  .pd-detail-table{font-size:13px;}
+  .pd-detail-table th{background:var(--card-2) !important;font:600 12.5px var(--font-ui);text-transform:none;letter-spacing:0;color:var(--text-dim);}
+  .pd-scrollbox thead th{background:var(--card-2) !important;}
+  .pd-table th{font-family:var(--font-ui);text-transform:none;letter-spacing:0;font-weight:600;color:var(--text-dim);}
+  .pd-heatmap-table th{font-family:var(--font-ui);font-size:11px;}
+  /* janelas */
+  .pd-modal{border-radius:20px;}
+  .pd-modal-title{font:600 20px var(--font-ui);}
+
+  /* topo: 3 controles (empresa, atualizar com a hora, avisos) */
+  .pd-atual{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:var(--raio-p);border:1px solid var(--border);
+    background:transparent;color:var(--text-dim);font:500 14px var(--font-ui);cursor:pointer;white-space:nowrap;flex-shrink:0;}
+  .pd-atual:hover{border-color:var(--border-2);color:var(--text);}
+  .pd-atual svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .pd-atual b{color:var(--text);font-weight:600;font-family:var(--font-num);font-size:15px;}
+  .pd-atual.pd-atualizando svg{animation:pd-spin .8s linear infinite;}
+  .pd-atual:focus-visible{outline:2px solid var(--text-dim);outline-offset:2px;}
+  .pd-avisos-btn{position:relative;width:42px;min-height:42px;height:42px;padding:0;justify-content:center;border-radius:var(--raio-p);}
+  .pd-avisos-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+  .pd-avisos-n{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#fbbf24;color:#1d1400;
+    font:700 11.5px var(--font-ui);display:grid;place-items:center;}
+  .pd-versao{margin:18px 0 0;font-size:13px;color:var(--text-faint);}
+  @media (max-width:760px){ .pd-atual{display:none;} }
+
+  /* barra de filtros: atalhos de período + datas + filtros em linha */
+  .pd-filterbar{background:var(--card);border:1px solid var(--border);border-radius:var(--raio);padding:10px;gap:10px;align-items:center;}
+  .pd-fper{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .pd-presets{display:flex;padding:3px;border-radius:var(--raio-p);background:var(--trilho);}
+  .pd-presets button{height:36px;padding:0 15px;border:0;border-radius:8px;background:transparent;color:var(--text-dim);font:500 14px var(--font-ui);cursor:pointer;white-space:nowrap;}
+  .pd-presets button:hover{color:var(--text);}
+  .pd-presets button.on{background:rgba(255,255,255,.09);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);}
+  .pd-presets button:focus-visible, .pd-datas-btn:focus-visible, .pd-flimpar:focus-visible{outline:2px solid var(--text-dim);outline-offset:2px;}
+  .pd-datas{position:relative;}
+  .pd-datas-btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 13px;border-radius:var(--raio-p);border:1px solid var(--border);
+    background:transparent;color:var(--text);font:500 14px var(--font-ui);cursor:pointer;white-space:nowrap;}
+  .pd-datas-btn:hover{border-color:var(--border-2);}
+  .pd-datas-btn svg{width:16px;height:16px;fill:none;stroke:var(--text-dim);stroke-width:2;}
+  .pd-datas-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:70;display:flex;gap:12px;padding:14px;border-radius:14px;
+    background:var(--card);border:1px solid var(--border-2);box-shadow:0 24px 60px rgba(0,0,0,.5);}
+  .pd-datas-pop[hidden]{display:none;}
+  .pd-datas-pop label{display:flex;flex-direction:column;gap:6px;font:500 13px var(--font-ui);color:var(--text-dim);}
+  .pd-datas-pop input{height:40px;padding:0 10px;border-radius:9px;border:1px solid var(--border-2);background:var(--card-2);color:var(--text);font:500 14px var(--font-ui);color-scheme:dark;}
+  .pd-fsep{width:1px;height:28px;background:var(--border-2);flex-shrink:0;}
+  .pd-filterbar .pd-control{display:flex;flex-direction:row;align-items:center;gap:7px;min-height:42px;padding:0 12px 0 13px;background:transparent;
+    border:1px solid var(--border);border-radius:var(--raio-p);}
+  .pd-filterbar .pd-control:hover{border-color:var(--border-2);}
+  .pd-control-label{font:500 14px var(--font-ui) !important;letter-spacing:0 !important;text-transform:none !important;color:var(--text-dim) !important;margin:0 !important;}
+  .pd-control-label svg{display:none;}
+  .pd-msf-btn{font:600 14px var(--font-ui) !important;color:var(--text) !important;padding:0 18px 0 0 !important;min-height:0 !important;}
+  .pd-flimpar{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 10px;border:0;background:transparent;color:var(--text-dim);
+    font:600 14px var(--font-ui);cursor:pointer;white-space:nowrap;}
+  .pd-flimpar:hover{color:var(--text);}
+  .pd-flimpar svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;}
+  .pd-flimpar[hidden], #pd-gfilter-clear[hidden]{display:none !important;}
+  @media (max-width:760px){
+    .pd-fsep{display:none;}
+    .pd-fper{width:100%;}
+    .pd-presets{flex:1 1 auto;overflow-x:auto;}
+    .pd-presets button{flex:1 0 auto;padding:0 12px;}
+  }
+
+  /* seletor com busca */
+  .pd-msf-btn{position:relative;}
+  .pd-msf-btn::after{content:'';position:absolute;right:0;top:50%;width:12px;height:12px;margin-top:-6px;background:var(--text-faint);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;}
+  .pd-control.pd-fativo{border-color:rgba(var(--marca-rgb),.55) !important;background:rgba(var(--marca-rgb),.12) !important;}
+  .pd-msf-panel{width:330px;max-width:calc(100vw - 24px);padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--border-2);
+    box-shadow:0 24px 60px rgba(0,0,0,.55);max-height:none;overflow:visible;}
+  .pd-msf-panel.open{display:flex;flex-direction:column;}
+  .pd-sel-cab{display:none;justify-content:space-between;align-items:center;margin:0 2px 12px;font:600 18px var(--font-ui);}
+  .pd-sel-cab button{border:0;background:none;color:var(--brand-green);font:600 15px var(--font-ui);cursor:pointer;padding:6px 2px;}
+  .pd-sel-buscawrap{display:flex;align-items:center;gap:9px;height:44px;padding:0 12px;border-radius:10px;background:var(--card-2);border:1px solid var(--border-2);cursor:text;}
+  .pd-sel-buscawrap:focus-within{border-color:rgba(var(--marca-rgb),.7);box-shadow:0 0 0 3px rgba(var(--marca-rgb),.18);}
+  .pd-sel-buscawrap svg{width:17px;height:17px;flex-shrink:0;fill:none;stroke:var(--text-dim);stroke-width:2;}
+  .pd-sel-busca{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--text);font:500 15px var(--font-ui);}
+  .pd-sel-busca::placeholder{color:var(--text-faint);}
+  .pd-sel-busca::-webkit-search-cancel-button{filter:invert(1) opacity(.5);}
+  .pd-sel-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 2px 6px;font:500 12.5px var(--font-ui);color:var(--text-faint);}
+  .pd-sel-meta button, .pd-sel-rodape button{border:0;background:none;padding:2px 0;font:600 13px var(--font-ui);cursor:pointer;}
+  .pd-sel-meta button{color:var(--brand-green);}
+  .pd-sel-meta button[hidden], .pd-sel-rodape button[hidden]{display:none;}
+  .pd-sel-lista{max-height:300px;overflow-y:auto;margin:0 -4px;padding:0 4px;}
+  .pd-sel-op{display:flex;align-items:center;gap:11px;padding:9px 8px;border-radius:9px;font:500 14px var(--font-ui);color:var(--text);cursor:pointer;}
+  .pd-sel-op[hidden]{display:none;}
+  .pd-sel-op:hover{background:rgba(255,255,255,.05);}
+  .pd-sel-op input{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;flex-shrink:0;border-radius:5px;border:1.5px solid var(--border-2);display:grid;place-items:center;cursor:pointer;}
+  .pd-sel-op input:checked{background:var(--brand-green);border-color:var(--brand-green);}
+  .pd-sel-op input:checked::after{content:'';width:10px;height:6px;border:2.5px solid #0b0c10;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px);}
+  .pd-sel-op input:focus-visible{outline:2px solid var(--text-dim);outline-offset:2px;}
+  .pd-sel-op mark{background:none;color:var(--brand-green);font-weight:700;}
+  .pd-sel-vazio{padding:14px 8px;color:var(--text-faint);font-size:13.5px;}
+  .pd-sel-rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding:10px 2px 0;border-top:1px solid var(--border);font:500 13px var(--font-ui);color:var(--text-dim);}
+  .pd-sel-rodape button{color:var(--text-dim);text-decoration:underline;text-underline-offset:3px;}
+  .pd-filter-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+  .pd-mfiltro{display:flex;flex-direction:row;align-items:center;gap:7px;min-height:42px;padding:0 12px 0 13px;border:1px solid var(--border);border-radius:var(--raio-p);position:relative;background:transparent;}
+  @media (max-width:760px){
+    .pd-msf-panel.open{position:fixed !important;left:0 !important;right:0 !important;bottom:0 !important;top:auto !important;width:auto !important;max-width:none;
+      max-height:78vh;border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));z-index:1001;}
+    .pd-msf-panel.open .pd-sel-lista{max-height:none;flex:1 1 auto;}
+    .pd-sel-cab{display:flex;}
+    .pd-sel-op{padding:12px 6px;font-size:15px;}
+    body.pd-sel-aberto::before{content:'';position:fixed;inset:0;background:rgba(3,4,14,.55);z-index:1000;}
+  }
+
+  /* mapa: a opção Paradas fica discreta na própria legenda */
+  .pd-legend .pd-tgl{min-height:30px;height:30px;padding:0 10px;margin-left:auto;font-size:12.5px;border-radius:8px;}
+  .pd-snote{margin-top:8px;}
+
+  /* celular: atalhos numa linha; datas e "Filtros" lado a lado na de baixo */
+  @media (max-width:760px){
+    .pd-fper{display:contents;}
+    .pd-presets{flex:1 1 100%;}
+    .pd-datas{flex:0 0 auto;}
+    .pd-filterbar > .pd-ffiltros-btn{flex:1 1 auto;min-height:42px;}
+  }
 </style>
 </head>
 <body>
-<div id="pd-loading-overlay" style="position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center;padding:24px;font-family:'Inter',system-ui,sans-serif;color:#eef2ef;">
+<div id="pd-loading-overlay" style="position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center;padding:24px;font-family:'Barlow',system-ui,sans-serif;color:#eef2ef;">
   <div style="text-align:center;">
     <div style="width:34px;height:34px;border:3px solid rgba(255,255,255,.12);border-top-color:var(--brand-green);border-radius:50%;margin:0 auto 16px;animation:pd-spin 0.8s linear infinite;"></div>
     <div id="pd-loading-txt">Carregando dados da planilha…</div>
@@ -909,9 +1070,7 @@
         <button class="pd-avisos-btn" id="pd-avisos-btn" type="button" aria-expanded="false" aria-controls="pd-avisos-painel" aria-label="Avisos sobre a frota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21.5 20h-19L12 3.5z"/><path d="M12 10v4.5M12 17.2h.01"/></svg><span class="pd-avisos-n" id="pd-avisos-n">0</span><span class="pd-avisos-lbl" id="pd-avisos-lbl">avisos</span></button>
         <div class="pd-avisos-painel" id="pd-avisos-painel" role="region" aria-label="Avisos" hidden></div>
       </div>
-      <div class="pd-chip pd-chip-ver"><span class="pd-chip-k">Versão do script</span><span class="pd-chip-v">2026-11-27.1</span></div>
-      <div class="pd-chip"><span class="pd-chip-k">Dados extraídos em</span><span class="pd-chip-v" id="pd-updated-value">—</span></div>
-      <button class="pd-ibtn" id="pd-refresh-btn" type="button" title="Buscar dados novos da planilha" aria-label="Atualizar dados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v6h-6"/></svg></button>
+      <button class="pd-atual" id="pd-refresh-btn" type="button" title="Buscar dados novos da planilha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v6h-6"/></svg><span class="pd-atual-k" id="pd-updated-k">Atualizado às</span> <b class="pd-atual-v" id="pd-updated-value">—</b></button>
       <button class="pd-tmob" id="pd-mob-menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
     </div>
   </header>
@@ -1021,14 +1180,22 @@
       </div>
 
       <div class="pd-filterbar" id="pd-filterbar" role="group" aria-label="Filtros">
-        <div class="pd-control pd-fper">
-          <div class="pd-control-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Período</div>
-          <div class="pd-date-row">
-            <input type="date" id="pd-date-start" min="2026-02-12" aria-label="Início do período">
-            <span>—</span>
-            <input type="date" id="pd-date-end" min="2026-02-12" aria-label="Fim do período">
+        <div class="pd-fper">
+          <div class="pd-presets" role="group" aria-label="Período">
+            <button type="button" data-preset="1s" aria-pressed="false">1 semana</button>
+            <button type="button" data-preset="1m" aria-pressed="false">1 mês</button>
+            <button type="button" data-preset="6m" aria-pressed="false">6 meses</button>
+            <button type="button" data-preset="1a" aria-pressed="false">1 ano</button>
+          </div>
+          <div class="pd-datas">
+            <button type="button" class="pd-datas-btn" id="pd-data-btn" aria-expanded="false" aria-controls="pd-data-pop" title="Escolher as datas do período"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="pd-data-txt">—</span></button>
+            <div class="pd-datas-pop" id="pd-data-pop" hidden>
+              <label>De<input type="date" id="pd-date-start" min="2026-02-12"></label>
+              <label>Até<input type="date" id="pd-date-end" min="2026-02-12"></label>
+            </div>
           </div>
         </div>
+        <span class="pd-fsep" aria-hidden="true"></span>
         <button type="button" class="pd-btn pd-btn-ghost pd-ffiltros-btn" id="pd-filtros-mob-btn" aria-expanded="false">Filtros</button>
         <div class="pd-control">
           <div class="pd-control-label">Turno</div>
@@ -1046,11 +1213,11 @@
           <div class="pd-msf-panel" id="pd-gfilter-maquina-panel"></div>
         </div>
         <div class="pd-control">
-          <div class="pd-control-label">Ferramenta</div>
+          <div class="pd-control-label" id="pd-gfilter-ferramenta-lbl">Ferramenta</div>
           <button type="button" class="pd-msf-btn" id="pd-gfilter-ferramenta-btn">Todas</button>
           <div class="pd-msf-panel" id="pd-gfilter-ferramenta-panel"></div>
         </div>
-        <button class="pd-btn pd-btn-ghost" id="pd-gfilter-clear" type="button">Limpar filtros</button>
+        <button class="pd-flimpar" id="pd-gfilter-clear" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Limpar filtros</button>
       </div>
 
       <div class="pd-banner" id="pd-status-banner" role="alert" style="display:none;"></div>
@@ -1074,16 +1241,10 @@
                       <button type="button" data-metric="efi" aria-pressed="false">Eficiência</button>
                       <button type="button" data-metric="ref" class="only-mobile" aria-pressed="false">Refugo</button>
                     </div>
-                    <div class="pd-segm" id="pd-chart-range-seg" role="group" aria-label="Janela do gráfico">
-                      <button type="button" data-range="1w">1 semana</button>
-                      <button type="button" data-range="6m">6 meses</button>
-                      <button type="button" data-range="1y" class="only-desktop">1 ano</button>
-                      <button type="button" data-range="all" class="on">Tudo</button>
-                    </div>
                   </div>
                 </div>
                 <div id="pd-chart-perf"></div>
-                <div class="pd-snote" id="pd-chart-perf-note">Ignora os filtros do topo · faixa azul = período filtrado · clique num ponto pra abrir os apontamentos do dia</div>
+                <div class="pd-snote" id="pd-chart-perf-note">Segue o período e os filtros de cima · clique num ponto para abrir os apontamentos do dia</div>
               </section>
               <section class="pd-card pd-sp4" id="pd-card-resumo">
                 <div class="pd-shead"><div><div class="pd-stitle"><span class="pd-sbar"></span><span class="pd-stag">PERÍODO</span><span>Resumo do período</span></div></div></div>
@@ -1098,7 +1259,7 @@
                   </div>
                 </div>
                 <div id="pd-chart-scrap"></div>
-                <div class="pd-snote">Mesma janela do gráfico de cima · clique num ponto pra abrir os apontamentos do dia</div>
+                <div class="pd-snote">Segue o período e os filtros de cima · clique num ponto para abrir os apontamentos do dia</div>
               </section>
               <section class="pd-card pd-sp4 only-desktop-block" id="pd-card-semapont">
                 <div class="pd-shead">
@@ -1117,11 +1278,6 @@
                   <div class="pd-stitle"><span class="pd-sbar"></span><span class="pd-stag" id="pd-heat-tag">PERÍODO</span><span id="pd-heat-title">Mapa de calor — desempenho por máquina e turno</span></div>
                 </div>
                 <div class="pd-segs">
-                  <div class="pd-segm" id="pd-heat-metric-seg" role="group" aria-label="Métrica do mapa">
-                    <button type="button" data-metric="des" class="on" aria-pressed="true">Desempenho</button>
-                    <button type="button" data-metric="efi" aria-pressed="false">Eficiência</button>
-                  </div>
-                  <button type="button" class="pd-tgl on" id="pd-heat-paradas-tg" aria-pressed="true"><span class="pd-tgl-ico" aria-hidden="true"></span>Paradas</button>
                 </div>
               </div>
               <div class="pd-legend">
@@ -1135,6 +1291,7 @@
                 <div class="pd-legend-item pd-leg-par"><span class="pd-legend-swatch pd-sw-par pd-sw-par-sem"></span>parada sem motivo</div>
                 <div class="pd-legend-item pd-hli-x"><span class="pd-legend-swatch" style="background:#161b26"></span>dom</div>
                 <div class="pd-legend-item pd-hli-x"><span class="pd-legend-swatch" style="background:repeating-linear-gradient(135deg,#121822 0 3px,#0d1118 3px 6px);border:1px solid #2c3442;"></span>fora da frota</div>
+                <button type="button" class="pd-tgl on" id="pd-heat-paradas-tg" aria-pressed="true"><span class="pd-tgl-ico" aria-hidden="true"></span>Paradas</button>
               </div>
               <div class="pd-heatmap-caption" id="pd-heatmap-caption">Clique numa célula para ver os detalhes do dia/máquina.</div>
               <div class="pd-heatmap-scroll-top" id="pd-heatmap-scroll-top"><div class="pd-heatmap-scroll-top-inner" id="pd-heatmap-scroll-top-inner"></div></div>
@@ -1533,6 +1690,7 @@
               <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-dim);white-space:nowrap;"><input type="checkbox" id="pd-cfg-show-help" checked style="width:16px;height:16px;accent-color:var(--brand-green);cursor:pointer;"> Mostrar</label></div>
             </div>
             <div style="margin-top:16px;"><button class="pd-btn" id="pd-cfg-apply">Aplicar</button></div>
+            <p class="pd-versao">Versão desta dash: <b>2026-11-28.1</b></p>
           </div>
           </div>
 
@@ -2089,15 +2247,9 @@ function computeAgg(startDoy,endDoy){
  * Só dias com produção, e sem o dia em andamento (ver isClosedProdDay).
  * Refugo do dia continua ponderado por peças: refugos ÷ (refugos + boas).
  */
-function chartRangeCutoffDoy(){
-  if(STATE.chartRange==='1w') return LATEST_DOY - 7;
-  if(STATE.chartRange==='6m') return LATEST_DOY - 182;
-  if(STATE.chartRange==='1y') return LATEST_DOY - 365;
-  return -Infinity;
-}
 function computeFullHistoryDaily(){
-  var cutoff = chartRangeCutoffDoy();
-  var inRange = ROWS.filter(function(r){ return r[0]>=cutoff; });
+  // Nova cara (28/11/2026): o gráfico segue o período e os filtros de cima (antes tinha janela própria e ignorava os filtros).
+  var inRange = ROWS.filter(function(r){ return r[0]>=STATE.startDoy && r[0]<=STATE.endDoy; }).filter(matchesGlobalFilters);
   var okRows = inRange.filter(isValidDesemp);
   var refRows = inRange.filter(function(r){ return r[7]!==null && r[7]>=0 && r[7]<=100; });
   var byDay = {};
@@ -2197,7 +2349,7 @@ function renderLineChart(containerId, dayKeys, values, opts){
   var grid='',steps=5;
   for(var i=0;i<=steps;i++){ var v=opts.min+(opts.max-opts.min)*i/steps; var yy=y(v);
     grid+='<line x1="'+pad.left+'" y1="'+yy.toFixed(1)+'" x2="'+(width-pad.right)+'" y2="'+yy.toFixed(1)+'" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>'+
-      '<text x="'+(pad.left-8)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" font-size="12" font-family="IBM Plex Mono, monospace" fill="#7a8398">'+v.toFixed(opts.decimals)+opts.suffix+'</text>'; }
+      '<text x="'+(pad.left-8)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" font-size="12" font-family="Barlow Semi Condensed, Barlow, sans-serif" fill="#7a8398">'+v.toFixed(opts.decimals)+opts.suffix+'</text>'; }
   var highlight='';
   if(opts.highlightRange){
     var hs=opts.highlightRange.start, he=opts.highlightRange.end;
@@ -2212,7 +2364,7 @@ function renderLineChart(containerId, dayKeys, values, opts){
   var goal='';
   if(opts.goal!==undefined){ var gy=y(opts.goal);
     goal='<line x1="'+pad.left+'" y1="'+gy.toFixed(1)+'" x2="'+(width-pad.right)+'" y2="'+gy.toFixed(1)+'" stroke="#e9edf4" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>'+
-      '<text x="'+(width-pad.right)+'" y="'+(gy-8).toFixed(1)+'" text-anchor="end" font-size="11.5" font-family="IBM Plex Mono, monospace" fill="#c7cede">'+(opts.goalLabel||('Meta: '+opts.goal+opts.suffix))+'</text>'; }
+      '<text x="'+(width-pad.right)+'" y="'+(gy-8).toFixed(1)+'" text-anchor="end" font-size="11.5" font-family="Barlow Semi Condensed, Barlow, sans-serif" fill="#c7cede">'+(opts.goalLabel||('Meta: '+opts.goal+opts.suffix))+'</text>'; }
   if(!n){ document.getElementById(containerId).innerHTML = '<div class="pd-empty">'+(opts.emptyText||'Sem dados nessa janela.')+'</div>'; return; }
   var path=values.map(function(v,i){ return (i===0?'M':'L')+x(i).toFixed(2)+' '+y(v).toFixed(2); }).join(' ');
   var isToday=function(d){ return d===TODAY_DOY; };
@@ -2224,7 +2376,7 @@ function renderLineChart(containerId, dayKeys, values, opts){
   var maxLbl = opts.maxLabels || 22;
   var lblStep = n<=Math.min(31,maxLbl) ? 1 : Math.ceil(n/maxLbl);
   // O último rótulo sempre aparece; o regular que cairia colado nele some (antes encavalava: "10/1019/10").
-  var xLabels=dayKeys.map(function(d,i){ if(i!==n-1 && (i%lblStep!==0 || (x(n-1)-x(i)) < 48)) return ''; return '<text x="'+x(i).toFixed(2)+'" y="'+(height-10)+'" text-anchor="middle" font-size="11.5" font-family="IBM Plex Mono, monospace" fill="#7a8398">'+doyToStr(d)+'</text>'; }).join('');
+  var xLabels=dayKeys.map(function(d,i){ if(i!==n-1 && (i%lblStep!==0 || (x(n-1)-x(i)) < 48)) return ''; return '<text x="'+x(i).toFixed(2)+'" y="'+(height-10)+'" text-anchor="middle" font-size="11.5" font-family="Barlow Semi Condensed, Barlow, sans-serif" fill="#7a8398">'+doyToStr(d)+'</text>'; }).join('');
   document.getElementById(containerId).innerHTML =
     '<svg viewBox="0 0 '+width+' '+height+'" style="width:100%;height:auto;display:block;">'+grid+highlight+goal+
     '<path d="'+path+'" fill="none" stroke="'+opts.color+'" stroke-width="3"/>'+dots+xLabels+'</svg>';
@@ -2261,14 +2413,14 @@ function openDayDetailModal(day, machineFilter, ignoreGlobalFilters, presetBucke
   var maquinas = Array.from(new Set(allRows.map(function(r){return r[1];}))).sort(function(a,b){return a-b;});
   var ferramentas = uniqueVals(allRows,12);
 
-  var fState = {turno:'', operador:'', maquina: machineFilter?String(machineFilter):'', ferramenta:''};
+  var fState = {turno:[], operador:[], maquina: machineFilter?[String(machineFilter)]:[], ferramenta:[]};
 
   function filteredRows(){
     return allRows.filter(function(r){
-      if(fState.turno && effectiveTurno(r)!==fState.turno) return false;
-      if(fState.operador && r[11]!==fState.operador) return false;
-      if(fState.maquina && String(r[1])!==fState.maquina) return false;
-      if(fState.ferramenta && r[12]!==fState.ferramenta) return false;
+      if(fState.turno.length && fState.turno.indexOf(effectiveTurno(r))===-1) return false;
+      if(fState.operador.length && fState.operador.indexOf(r[11])===-1) return false;
+      if(fState.maquina.length && fState.maquina.indexOf(String(r[1]))===-1) return false;
+      if(fState.ferramenta.length && fState.ferramenta.indexOf(r[12])===-1) return false;
       return true;
     });
   }
@@ -2336,12 +2488,15 @@ function openDayDetailModal(day, machineFilter, ignoreGlobalFilters, presetBucke
     document.getElementById('pd-detail-tbody').innerHTML = tbodyHtml || '<tr><td colspan="12" class="pd-empty">Nada com esse filtro.</td></tr>';
   }
 
-  function opt(value,label,selected){ return '<option value="'+value+'"'+(value===selected?' selected':'')+'>'+label+'</option>'; }
-
-  var turnoOpts = opt('','Turno — todos',fState.turno) + turnos.map(function(t){ return opt(t, turnoLabel(t), fState.turno); }).join('');
-  var opOpts = opt('','Operador — todos',fState.operador) + operadores.map(function(o){ return opt(o,o,fState.operador); }).join('');
-  var maqOpts = opt('','Máquina — todas',fState.maquina) + maquinas.map(function(m){ return opt(String(m),'Injetora '+m,fState.maquina); }).join('');
-  var ferOpts = opt('','Ferramenta — todas',fState.ferramenta) + ferramentas.map(function(f){ return opt(f,f,fState.ferramenta); }).join('');
+  var opcoesModal = {
+    turno: turnos.map(function(t){ return {value:t, label:turnoLabel(t)}; }),
+    operador: operadores.map(function(o){ return {value:o, label:o}; }),
+    maquina: maquinas.map(function(m){ return {value:String(m), label:nomeInj(m)}; }),
+    ferramenta: ferramentas.map(function(f){ return {value:f, label:f}; })
+  };
+  function filtroModalHtml(k){ var nm = nomesDoFiltro(k);
+    return '<div class="pd-control pd-mfiltro" data-filtro="'+k+'"><span class="pd-control-label">'+escHtml(nm.t)+'</span>'+
+      '<button type="button" class="pd-msf-btn">'+(nm.f?'Todas':'Todos')+'</button><div class="pd-msf-panel"></div></div>'; }
 
   var bucketChip = '';
   if(presetBucket){
@@ -2360,10 +2515,7 @@ function openDayDetailModal(day, machineFilter, ignoreGlobalFilters, presetBucke
     bucketChip+
     '<div class="pd-modal-stats" id="pd-modal-stats"></div>'+
     '<div class="pd-filter-row">'+
-      '<select id="pd-filter-turno">'+turnoOpts+'</select>'+
-      '<select id="pd-filter-operador">'+opOpts+'</select>'+
-      '<select id="pd-filter-maquina">'+maqOpts+'</select>'+
-      '<select id="pd-filter-ferramenta">'+ferOpts+'</select>'+
+      filtroModalHtml('turno')+filtroModalHtml('operador')+filtroModalHtml('maquina')+filtroModalHtml('ferramenta')+
     '</div>'+
     '<div id="pd-modal-motivos" style="margin-bottom:16px;"></div>'+
     '<div class="pd-detail-table-wrap"><table class="pd-detail-table"><thead><tr>'+
@@ -2372,13 +2524,20 @@ function openDayDetailModal(day, machineFilter, ignoreGlobalFilters, presetBucke
 
   document.getElementById('pd-modal-overlay').classList.add('show');
   document.getElementById('pd-modal-close-btn').onclick = closeModal;
+  aplicarVocabulario(document.getElementById('pd-modal-content'));
   if(presetBucket){
     document.getElementById('pd-modal-clear-bucket').onclick = function(){ openDayDetailModal(day, machineFilter, ignoreGlobalFilters, undefined); };
   }
   renderBody();
 
   ['turno','operador','maquina','ferramenta'].forEach(function(key){
-    document.getElementById('pd-filter-'+key).addEventListener('change', function(e){ fState[key]=e.target.value; renderBody(); });
+    var wrap = document.querySelector('#pd-modal-content [data-filtro="'+key+'"]'), btn = wrap.querySelector('.pd-msf-btn'), nm = nomesDoFiltro(key);
+    function rotulo(){ var v = fState[key]; btn.textContent = !v.length ? (nm.f?'Todas':'Todos') : (v.length===1 ? (key==='maquina' ? nomeInj(+v[0]) : (key==='turno' ? turnoLabel(v[0]) : v[0])) : v.length+(nm.f?' selecionadas':' selecionados')); wrap.classList.toggle('pd-fativo', v.length>0); }
+    montarSeletor(wrap.querySelector('.pd-msf-panel'), {opcoes: opcoesModal[key], nomes: nm,
+      busca: key==='operador' || key==='ferramenta' || opcoesModal[key].length>8,
+      atuais: function(){ return fState[key]; },
+      aoMudar: function(lista){ fState[key] = lista; rotulo(); renderBody(); }});
+    ligarBotaoSeletor(btn); rotulo();
   });
 }
 
@@ -2966,7 +3125,7 @@ function renderOverview(){
   renderOverviewCharts();
 }
 
-/** Gráficos do Painel (ignoram todos os filtros do topo, inclusive o período -- a faixa azul marca o período). */
+/** Gráficos do Painel: seguem o período e os filtros de cima. */
 function renderOverviewCharts(){
   var full = computeFullHistoryDaily();
   var mobile = isMobile();
@@ -4435,7 +4594,7 @@ function renderTechLineChart(containerId, dayKeys, values, opts){
   for(var i=0;i<=steps;i++){
     var v=opts.min+(opts.max-opts.min)*i/steps, yy=y(v);
     grid += '<line x1="'+pad.left+'" y1="'+yy.toFixed(1)+'" x2="'+(width-pad.right)+'" y2="'+yy.toFixed(1)+'" stroke="rgba(255,255,255,.05)" stroke-width="1"/>'+
-      '<text x="'+(pad.left-7)+'" y="'+(yy+3).toFixed(1)+'" text-anchor="end" font-size="10" font-family="IBM Plex Mono, monospace" fill="#5a6478">'+Math.round(v)+opts.suffix+'</text>';
+      '<text x="'+(pad.left-7)+'" y="'+(yy+3).toFixed(1)+'" text-anchor="end" font-size="10" font-family="Barlow Semi Condensed, Barlow, sans-serif" fill="#5a6478">'+Math.round(v)+opts.suffix+'</text>';
   }
   var linePts = values.map(function(v,i){ return x(i).toFixed(1)+','+y(v).toFixed(1); }).join(' ');
   var areaPts = linePts+' '+x(n-1).toFixed(1)+','+(pad.top+ph)+' '+x(0).toFixed(1)+','+(pad.top+ph);
@@ -4444,7 +4603,7 @@ function renderTechLineChart(containerId, dayKeys, values, opts){
   var everyN = n>12 ? Math.ceil(n/7) : 1;
   var xLabels = dayKeys.map(function(d,i){
     if(i!==0 && i!==n-1 && i%everyN!==0) return '';
-    return '<text x="'+x(i).toFixed(1)+'" y="'+(height-6)+'" text-anchor="middle" font-size="10" font-family="IBM Plex Mono, monospace" fill="#5a6478">'+doyToStr(d).slice(0,5)+'</text>';
+    return '<text x="'+x(i).toFixed(1)+'" y="'+(height-6)+'" text-anchor="middle" font-size="10" font-family="Barlow Semi Condensed, Barlow, sans-serif" fill="#5a6478">'+doyToStr(d).slice(0,5)+'</text>';
   }).join('');
   var pathLen = 10;
   for(var i2=1;i2<n;i2++){ var dx=x(i2)-x(i2-1), dy=y(values[i2])-y(values[i2-1]); pathLen += Math.sqrt(dx*dx+dy*dy); }
@@ -4775,7 +4934,21 @@ var NAV_META = {
 };
 
 /** Desenha só o que está na tela (cada sub-página tem o seu render). */
-function renderAll(){
+/* ---------- Vocabulário da Vitalbor ----------
+ * A planilha da Vitalbor chama de PEÇAS o que a da Juntas chama de ferramenta. Na Vitalbor, troca a palavra
+ * só nos textos da interface (títulos, cabeçalhos, rótulos, menu) -- nunca nas células de dados, onde
+ * "troca de ferramenta" é um motivo de parada escrito pelo operador. Os dois substantivos são femininos. */
+var VOCAB_SELETORES = 'th, .pd-card-title, .pd-turno-stat-label, .pd-modal-section-title, .pd-control-label, button[data-k], .pd-nitxt, .pd-stitle, .pd-ptitle, .pd-pdesc, .pd-ssub, .pd-snote, .pd-klbl, .pd-stat-label, .pd-modal-sub, .pd-help-text, .pd-segm button';
+function trocarVocab(t){ return t.replace(/Ferramentas/g,'Peças').replace(/ferramentas/g,'peças').replace(/Ferramenta/g,'Peça').replace(/ferramenta/g,'peça'); }
+function aplicarVocabulario(raiz){
+  if(EMP.id!=='vitalbor') return;
+  (raiz||document).querySelectorAll(VOCAB_SELETORES).forEach(function(el){
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+    while((n = w.nextNode())){ if(/erramenta/.test(n.nodeValue)) n.nodeValue = trocarVocab(n.nodeValue); }
+  });
+}
+function renderAll(){ desenharTudo(); aplicarVocabulario(); }
+function desenharTudo(){
   var v = STATE.activeView, sub = STATE.activeSub;
   if(v==='geral'){ if(sub==='turnos') renderTurnos(); else if(sub==='comparativo') renderComparativo(); else renderOverview(); }
   else if(v==='maquinas'){ if(sub==='paradas') renderParadas(); else if(sub==='apontparadas') renderParadasApont(); else if(sub==='cadastro') renderCadastro(); else renderMaquinas(); }
@@ -5020,20 +5193,11 @@ document.getElementById('pd-limpeza-table').addEventListener('click', function(e
   LIMPEZA_SORT.key = k;
   renderLimpeza();
 });
-document.getElementById('pd-chart-range-seg').addEventListener('click', function(e){
-  var b = e.target.closest('button[data-range]'); if(!b) return;
-  STATE.chartRange = b.dataset.range;
-  document.querySelectorAll('#pd-chart-range-seg button[data-range]').forEach(function(btn){ btn.classList.toggle('on', btn===b); btn.setAttribute('aria-pressed', btn===b?'true':'false'); });
-  renderOverviewCharts();
-});
 document.getElementById('pd-chart-metric-seg').addEventListener('click', function(e){
   var b = e.target.closest('button[data-metric]'); if(!b) return;
   STATE.chartMetric = b.dataset.metric;
+  if(b.dataset.metric!=='ref') STATE.heatMetric = b.dataset.metric;   // um botão só para gráfico e mapa ("Refugo" só existe no gráfico do celular)
   renderOverviewCharts();
-});
-document.getElementById('pd-heat-metric-seg').addEventListener('click', function(e){
-  var b = e.target.closest('button[data-metric]'); if(!b) return;
-  STATE.heatMetric = b.dataset.metric;
   renderHeatmap(computeAgg(STATE.startDoy, STATE.endDoy));
 });
 document.getElementById('pd-kpis-painel').addEventListener('click', function(e){
@@ -5112,22 +5276,150 @@ var TURNO_FILTER_OPTIONS = EMP.turnosFiltro.map(function(t){ return {value:t, la
 /** Preenche o painel de checkboxes de um filtro (turno/operador/maquina/ferramenta) com as opções
  * dadas, marcando as que já estão selecionadas em STATE, e atualiza o texto do botão ("Todos" /
  * nome único / "N selecionados"). */
+/* ---------- Seletor com busca (vários de uma vez) ----------
+ * Um componente só para os 4 filtros do topo e os 4 da janela de apontamentos. Abre com o cursor na
+ * busca (operador e peça sempre; turno/máquina só com mais de 8 opções), filtra enquanto digita sem ligar
+ * para acento/maiúscula, destaca o trecho achado, "Marcar os N" marca os achados, Enter marca o primeiro,
+ * Esc fecha. Os marcados vêm no topo da lista ao abrir. No celular abre de baixo para cima (CSS). */
+function normalizarBusca(t){ return String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
+function escHtml(t){ return String(t==null?'':t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function destacarBusca(label, termo){
+  var i = termo ? normalizarBusca(label).indexOf(termo) : -1;   // normalizar não muda o tamanho de texto já composto (NFC)
+  if(i<0) return escHtml(label);
+  return escHtml(label.slice(0,i))+'<mark>'+escHtml(label.slice(i,i+termo.length))+'</mark>'+escHtml(label.slice(i+termo.length));
+}
+/** Vocabulário: a Vitalbor chama a ferramenta de PEÇA (coluna PEÇAS da planilha). Os dois são femininos. */
+function nomePeca(plural, maiuscula){ var t = EMP.id==='vitalbor' ? (plural ? 'peças' : 'peça') : (plural ? 'ferramentas' : 'ferramenta'); return maiuscula ? t.charAt(0).toUpperCase()+t.slice(1) : t; }
+function nomesDoFiltro(key){
+  if(key==='operador') return {s:'operador', p:'operadores', f:false, t:'Operador'};
+  if(key==='maquina') return {s:'máquina', p:'máquinas', f:true, t:'Máquina'};
+  if(key==='ferramenta') return {s:nomePeca(false), p:nomePeca(true), f:true, t:nomePeca(false,true)};
+  return {s:'turno', p:'turnos', f:false, t:'Turno'};
+}
+/** cfg: {opcoes:[{value,label}], atuais:function()→[valores], busca:bool, nomes:{s,p,f,t}, aoMudar:function(lista)} */
+function montarSeletor(painel, cfg){
+  painel._cfg = cfg;
+  var sel = cfg.atuais(), nm = cfg.nomes, f = nm.f;
+  var ordem = cfg.opcoes.slice().sort(function(a,b){ var sa = sel.indexOf(a.value)!==-1, sb = sel.indexOf(b.value)!==-1; return sa===sb ? 0 : (sa ? -1 : 1); });
+  painel.innerHTML =
+    '<div class="pd-sel-cab"><b>'+escHtml(nm.t)+'</b><button type="button" data-sel="pronto">Pronto</button></div>'+
+    (cfg.busca ? '<label class="pd-sel-buscawrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>'+
+      '<input type="search" class="pd-sel-busca" placeholder="Buscar '+escHtml(nm.s)+'…" autocomplete="off" spellcheck="false" aria-label="Buscar '+escHtml(nm.s)+'"></label>' : '')+
+    '<div class="pd-sel-meta"><span class="pd-sel-cont"></span><button type="button" data-sel="achados"></button></div>'+
+    '<div class="pd-sel-lista">'+ordem.map(function(o){
+      return '<label class="pd-sel-op"><input type="checkbox" value="'+escHtml(o.value)+'"'+(sel.indexOf(o.value)!==-1?' checked':'')+'><span class="pd-sel-txt" data-label="'+escHtml(o.label)+'">'+escHtml(o.label)+'</span></label>';
+    }).join('')+'<div class="pd-sel-vazio" hidden></div></div>'+
+    '<div class="pd-sel-rodape"><span class="pd-sel-qtd"></span><button type="button" data-sel="nenhum">Desmarcar '+(f?'todas':'todos')+'</button></div>';
+  atualizarSeletor(painel);
+  if(painel._ligado) return;
+  painel._ligado = true;
+  function avisar(){ painel._cfg.aoMudar([].map.call(painel.querySelectorAll('.pd-sel-op input:checked'), function(cb){ return cb.value; })); atualizarSeletor(painel); }
+  painel.addEventListener('input', function(e){ if(e.target.classList.contains('pd-sel-busca')) atualizarSeletor(painel); });
+  painel.addEventListener('change', function(e){ if(e.target.closest('.pd-sel-op')) avisar(); });
+  painel.addEventListener('click', function(e){
+    e.stopPropagation();
+    var b = e.target.closest('[data-sel]'); if(!b) return;
+    if(b.dataset.sel==='pronto'){ fecharSeletores(); return; }
+    var marcar = b.dataset.sel==='achados';
+    painel.querySelectorAll('.pd-sel-op').forEach(function(op){ if(!marcar || !op.hidden) op.querySelector('input').checked = marcar; });
+    avisar();
+  });
+  painel.addEventListener('keydown', function(e){
+    if(e.key==='Escape'){ e.stopPropagation(); fecharSeletores(); return; }
+    if(e.key==='Enter' && e.target.classList.contains('pd-sel-busca')){
+      e.preventDefault();
+      var primeiro = painel.querySelector('.pd-sel-op:not([hidden]) input');
+      if(primeiro){ primeiro.checked = !primeiro.checked; avisar(); }
+    }
+  });
+}
+function atualizarSeletor(painel){
+  var cfg = painel._cfg, nm = cfg.nomes, f = nm.f, inp = painel.querySelector('.pd-sel-busca'), termo = inp ? normalizarBusca(inp.value) : '';
+  var ops = painel.querySelectorAll('.pd-sel-op'), vis = 0;
+  ops.forEach(function(op){
+    var t = op.querySelector('.pd-sel-txt'), ok = !termo || normalizarBusca(t.dataset.label).indexOf(termo)!==-1;
+    op.hidden = !ok;
+    if(ok){ vis++; t.innerHTML = destacarBusca(t.dataset.label, termo); }
+  });
+  var vazio = painel.querySelector('.pd-sel-vazio'), nenhumTxt = f ? 'Nenhuma ' : 'Nenhum ';
+  vazio.hidden = vis>0;
+  vazio.textContent = !ops.length ? nenhumTxt+nm.s+' neste período.' : nenhumTxt+nm.s+' com "'+(inp?inp.value:'')+'".';
+  painel.querySelector('.pd-sel-cont').textContent = termo ? vis+' de '+ops.length+' '+nm.p : ops.length+' '+(ops.length===1?nm.s:nm.p);
+  var ach = painel.querySelector('[data-sel="achados"]');
+  ach.hidden = !vis;
+  ach.textContent = termo ? 'Marcar '+(f?'as ':'os ')+vis : 'Marcar '+(f?'todas':'todos');
+  var marcados = painel.querySelectorAll('.pd-sel-op input:checked').length;
+  painel.querySelector('.pd-sel-qtd').textContent = marcados ? marcados+(f?' selecionada':' selecionado')+(marcados>1?'s':'') : 'Sem seleção: '+(f?'todas entram':'todos entram');
+  painel.querySelector('[data-sel="nenhum"]').hidden = !marcados;
+}
+function fecharSeletores(){
+  document.querySelectorAll('.pd-msf-panel.open').forEach(function(p){ p.classList.remove('open'); var b = p.parentElement.querySelector('.pd-msf-btn'); if(b) b.setAttribute('aria-expanded','false'); });
+  document.body.classList.remove('pd-sel-aberto');
+}
+function abrirSeletor(painel){
+  fecharSeletores();
+  if(painel._cfg) montarSeletor(painel, painel._cfg);   // marcados no topo e busca limpa a cada abertura
+  painel.classList.add('open');
+  var b = painel.parentElement.querySelector('.pd-msf-btn'); if(b) b.setAttribute('aria-expanded','true');
+  document.body.classList.add('pd-sel-aberto');
+  var inp = painel.querySelector('.pd-sel-busca'); if(inp) inp.focus({preventScroll:true});
+}
+function ligarBotaoSeletor(btn){
+  btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
+  btn.addEventListener('click', function(e){ e.stopPropagation(); var painel = btn.parentElement.querySelector('.pd-msf-panel'); if(painel.classList.contains('open')) fecharSeletores(); else abrirSeletor(painel); });
+}
+
 function renderMultiFilterPanel(key, options){
   var panel = document.getElementById('pd-gfilter-'+key+'-panel');
-  var selected = STATE[key+'Filter'];
-  var actionsHtml = '<div class="pd-msf-actions"><button type="button" data-act="all">Marcar todos</button><button type="button" data-act="none">Limpar</button></div>';
-  var optsHtml = options.map(function(opt){
-    var checked = selected.indexOf(opt.value)!==-1;
-    return '<label class="pd-msf-option"><input type="checkbox" value="'+String(opt.value).replace(/"/g,'&quot;')+'"'+(checked?' checked':'')+'> '+opt.label+'</label>';
-  }).join('') || '<div style="padding:10px;color:var(--text-faint);font-size:12px;">Nenhuma opção nesse período.</div>';
-  panel.innerHTML = actionsHtml + optsHtml;
+  montarSeletor(panel, {opcoes: options, nomes: nomesDoFiltro(key),
+    busca: key==='operador' || key==='ferramenta' || options.length>8,
+    atuais: function(){ return STATE[key+'Filter']; },
+    aoMudar: function(lista){ STATE[key+'Filter'] = lista; updateMultiFilterBtn(key); renderAll(); }});
   updateMultiFilterBtn(key);
 }
 function updateMultiFilterBtn(key){
   var btn = document.getElementById('pd-gfilter-'+key+'-btn');
   var selected = STATE[key+'Filter'];
-  btn.textContent = selected.length===0 ? MULTI_FILTER_ALL_LABEL[key] : (selected.length===1 ? selected[0] : selected.length+' selecionados');
+  var rot = key==='maquina' && selected.length===1 ? nomeInj(+selected[0]) : selected[0];
+  btn.textContent = selected.length===0 ? MULTI_FILTER_ALL_LABEL[key] : (selected.length===1 ? rot : selected.length+(nomesDoFiltro(key).f?' selecionadas':' selecionados'));
+  btn.closest('.pd-control').classList.toggle('pd-fativo', selected.length>0);
+  atualizarBotaoLimpar();
 }
+
+/* ---------- Período: atalhos 1 semana / 1 mês / 6 meses / 1 ano ----------
+ * Janelas que terminam no último dia com apontamento. STATE.periodoPreset guarda o atalho aceso (null =
+ * datas escolhidas à mão). Com dia novo chegando, a janela do atalho anda junto (recarregarDados). */
+var PRESET_DIAS = {'1s':7, '1m':30, '6m':182, '1a':365};
+function primeiroDiaComDado(){ return ROWS.reduce(function(m,r){ return r[0]<m ? r[0] : m; }, Infinity); }
+function janelaDoPreset(p){ return {s: Math.max(primeiroDiaComDado(), LATEST_DOY-(PRESET_DIAS[p]-1)), e: LATEST_DOY}; }
+function aplicarPreset(p, semDesenhar){
+  var j = janelaDoPreset(p);
+  STATE.periodoPreset = p; STATE.startDoy = j.s; STATE.endDoy = j.e;
+  initDateInputs(); marcarPeriodo();
+  if(!semDesenhar){ populateGlobalFilterOptions(); renderAll(); }
+}
+function dataCurta(doy, comAno){ var d = new Date(DATE_BASE+doy*86400000), p=function(n){ return String(n).padStart(2,'0'); };
+  return p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+(comAno ? '/'+String(d.getUTCFullYear()).slice(2) : ''); }
+function marcarPeriodo(){
+  document.querySelectorAll('.pd-presets [data-preset]').forEach(function(b){ var on = b.dataset.preset===STATE.periodoPreset; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on?'true':'false'); });
+  var anos = new Date(DATE_BASE+STATE.startDoy*86400000).getUTCFullYear() !== new Date(DATE_BASE+STATE.endDoy*86400000).getUTCFullYear();
+  document.getElementById('pd-data-txt').textContent = dataCurta(STATE.startDoy, anos)+' – '+dataCurta(STATE.endDoy, anos);
+}
+/** "Limpar filtros" só aparece com turno/operador/máquina/peça marcados; no celular o botão Filtros mostra quantos. */
+function atualizarBotaoLimpar(){
+  var n = ['turno','operador','maquina','ferramenta'].filter(function(k){ return STATE[k+'Filter'].length; }).length;
+  document.getElementById('pd-gfilter-clear').hidden = !n;
+  var mob = document.getElementById('pd-filtros-mob-btn'); if(mob) mob.textContent = n ? 'Filtros ('+n+')' : 'Filtros';
+}
+document.querySelectorAll('.pd-presets [data-preset]').forEach(function(b){ b.addEventListener('click', function(){ aplicarPreset(b.dataset.preset); }); });
+document.getElementById('pd-data-btn').addEventListener('click', function(e){
+  e.stopPropagation();
+  var pop = document.getElementById('pd-data-pop'), abrir = pop.hidden;
+  pop.hidden = !abrir; this.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  if(abrir) document.getElementById('pd-date-start').focus();
+});
+document.getElementById('pd-data-pop').addEventListener('click', function(e){ e.stopPropagation(); });
+document.addEventListener('click', function(){ var pop = document.getElementById('pd-data-pop'); if(pop && !pop.hidden){ pop.hidden = true; document.getElementById('pd-data-btn').setAttribute('aria-expanded','false'); } });
 
 function populateGlobalFilterOptions(){
   var dateRows = ROWS.filter(function(r){ return r[0]>=STATE.startDoy && r[0]<=STATE.endDoy; });
@@ -5145,61 +5437,34 @@ function populateGlobalFilterOptions(){
   renderMultiFilterPanel('turno', TURNO_FILTER_OPTIONS);
   renderMultiFilterPanel('operador', operadores.map(function(o){ return {value:o,label:o}; }));
   renderMultiFilterPanel('ferramenta', ferramentas.map(function(f){ return {value:f,label:f}; }));
-  renderMultiFilterPanel('maquina', FLEET.map(function(m){ return {value:String(m), label:'Injetora '+m}; }));
+  renderMultiFilterPanel('maquina', FLEET.map(function(m){ return {value:String(m), label:nomeInj(m)}; }));
 }
 
 document.getElementById('pd-date-start').addEventListener('change', function(e){
+  STATE.periodoPreset = null;
   STATE.startDoy = strToDoy(e.target.value);
   if(STATE.startDoy>STATE.endDoy) STATE.endDoy=STATE.startDoy;
   document.getElementById('pd-date-end').min = e.target.value;
   document.getElementById('pd-date-end').value = doyToISO(STATE.endDoy);
+  marcarPeriodo();
   populateGlobalFilterOptions();
   renderAll();
 });
 document.getElementById('pd-date-end').addEventListener('change', function(e){
+  STATE.periodoPreset = null;
   STATE.endDoy = strToDoy(e.target.value);
   if(STATE.endDoy<STATE.startDoy) STATE.startDoy=STATE.endDoy;
   document.getElementById('pd-date-start').max = e.target.value;
   document.getElementById('pd-date-start').value = doyToISO(STATE.startDoy);
+  marcarPeriodo();
   populateGlobalFilterOptions();
   renderAll();
 });
 // Multi-seleção dos filtros globais: clique no botão abre/fecha o painel (fecha os outros que
 // estiverem abertos); clique dentro do painel não fecha nada (pra dar pra marcar vários seguidos);
 // clique fora fecha tudo. "Marcar todos"/"Limpar" dentro do painel agem só sobre aquele filtro.
-document.querySelectorAll('.pd-msf-btn').forEach(function(btn){
-  btn.addEventListener('click', function(e){
-    e.stopPropagation();
-    var panel = btn.parentElement.querySelector('.pd-msf-panel');
-    var wasOpen = panel.classList.contains('open');
-    document.querySelectorAll('.pd-msf-panel.open').forEach(function(p){ p.classList.remove('open'); });
-    if(!wasOpen) panel.classList.add('open');
-  });
-});
-document.addEventListener('click', function(){
-  document.querySelectorAll('.pd-msf-panel.open').forEach(function(p){ p.classList.remove('open'); });
-});
-['turno','operador','maquina','ferramenta'].forEach(function(key){
-  var panel = document.getElementById('pd-gfilter-'+key+'-panel');
-  panel.addEventListener('click', function(e){
-    e.stopPropagation();
-    var actBtn = e.target.closest('button[data-act]'); if(!actBtn) return;
-    var checkboxes = panel.querySelectorAll('input[type="checkbox"]');
-    STATE[key+'Filter'] = actBtn.dataset.act==='all' ? Array.from(checkboxes).map(function(cb){return cb.value;}) : [];
-    checkboxes.forEach(function(cb){ cb.checked = actBtn.dataset.act==='all'; });
-    updateMultiFilterBtn(key);
-    renderAll();
-  });
-  panel.addEventListener('change', function(e){
-    var cb = e.target.closest('input[type="checkbox"]'); if(!cb) return;
-    var arr = STATE[key+'Filter'];
-    var idx = arr.indexOf(cb.value);
-    if(cb.checked && idx===-1) arr.push(cb.value);
-    else if(!cb.checked && idx!==-1) arr.splice(idx,1);
-    updateMultiFilterBtn(key);
-    renderAll();
-  });
-});
+document.querySelectorAll('.pd-filterbar .pd-msf-btn').forEach(ligarBotaoSeletor);
+document.addEventListener('click', function(){ fecharSeletores(); });
 document.getElementById('pd-gfilter-clear').addEventListener('click', function(){
   STATE.turnoFilter=[]; STATE.operadorFilter=[]; STATE.maquinaFilter=[]; STATE.ferramentaFilter=[];
   populateGlobalFilterOptions();
@@ -5381,11 +5646,12 @@ function recarregarDados(forcar){
     TODAY_DOY = LATEST_DOY;
     rebuildProdDays();
     if(LATEST_DOY !== ultimoAntes){
-      // Chegou dia novo (ex.: a tela abriu com a cópia de ontem): quem estava vendo "até o último dia" continua vendo.
-      DEFAULT_START_DOY = firstDayOfMonthDoy(LATEST_DOY);
-      if(seguiaFim) STATE.endDoy = LATEST_DOY;
-      if(seguiaFim && seguiaInicio) STATE.startDoy = DEFAULT_START_DOY;
-      initDateInputs();
+      // Chegou dia novo (ex.: a tela abriu com a cópia de ontem): o atalho aceso anda junto;
+      // com datas escolhidas à mão, só o fim acompanha (e só se estava no último dia).
+      if(STATE.periodoPreset){ var jan = janelaDoPreset(STATE.periodoPreset); STATE.startDoy = jan.s; STATE.endDoy = jan.e; }
+      else if(seguiaFim) STATE.endDoy = LATEST_DOY;
+      DEFAULT_START_DOY = janelaDoPreset('1m').s;
+      initDateInputs(); marcarPeriodo();
     } else document.getElementById('pd-date-end').max = doyToISO(LATEST_DOY);
     DADOS_GERADOS_EM = horaDaLeitura(res[1]);
     var copia = {rows: ROWS, geradoEm: DADOS_GERADOS_EM}; if(res[1]) copia.frota = res[1];
@@ -5402,8 +5668,9 @@ document.getElementById('pd-refresh-btn').addEventListener('click', function(){
   var btn = this;
   btn.disabled = true;
   var svg = btn.querySelector('svg'); if(svg) svg.style.animation = 'spin 0.8s linear infinite';
+  ATUALIZANDO_DADOS = true; marcarHoraDosDados();
   recarregarDados(true)
-    .then(function(){ btn.disabled = false; if(svg) svg.style.animation = ''; hideStatusBanner('dados'); })
+    .then(function(){ btn.disabled = false; if(svg) svg.style.animation = ''; ATUALIZANDO_DADOS = false; marcarHoraDosDados(); hideStatusBanner('dados'); })
     .catch(function(err){
       alert('Não consegui buscar dados novos: ' + err.message);
       btn.disabled = false;
@@ -5550,23 +5817,27 @@ function initDateInputs(){
 function textoHora(t){ var d = new Date(t || Date.now()), p=function(n){return String(n).padStart(2,'0');}; return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes()); }
 function marcarHoraDosDados(){
   var quando = textoHora(DADOS_GERADOS_EM), extra = ATUALIZANDO_DADOS ? ' · atualizando…' : '';
-  document.getElementById('pd-updated-value').textContent = quando + extra;
+  var d = new Date(DADOS_GERADOS_EM || Date.now()), p = function(n){ return String(n).padStart(2,'0'); };
+  var hhmm = p(d.getHours())+':'+p(d.getMinutes()), hoje = d.toDateString()===new Date().toDateString();
+  document.getElementById('pd-updated-k').textContent = ATUALIZANDO_DADOS ? 'Atualizando…' : (hoje ? 'Atualizado às' : 'Dados de');
+  document.getElementById('pd-updated-value').textContent = ATUALIZANDO_DADOS ? '' : (hoje ? hhmm : p(d.getDate())+'/'+p(d.getMonth()+1)+' '+hhmm);
+  var btnAt = document.getElementById('pd-refresh-btn');
+  btnAt.classList.toggle('pd-atualizando', ATUALIZANDO_DADOS);
+  btnAt.setAttribute('aria-label', 'Atualizar dados (leitura de '+quando+')');
   document.getElementById('pd-pupd').textContent = 'Dados de ' + quando + extra;
   var pill = document.getElementById('pd-npill'), pillT = document.getElementById('pd-npill-t');
   var embutida = FLEET_INFO.fonte!=='aba';
   pill.classList.toggle('pd-npill-warn', embutida);
   pillT.textContent = embutida ? 'Frota: lista padrão' : 'Planilha conectada';
-  pill.title = embutida ? 'A lista de injetoras não veio da aba Maquinas — veja Máquinas › Cadastro de máquinas' : ('Planilha conectada — leitura de '+document.getElementById('pd-updated-value').textContent+' · frota da aba Maquinas ('+FLEET.length+')');
+  pill.title = embutida ? 'A lista de injetoras não veio da aba Maquinas — veja Máquinas › Cadastro de máquinas' : ('Planilha conectada — leitura de '+textoHora(DADOS_GERADOS_EM)+' '+document.getElementById('pd-updated-value').textContent+' · frota da aba Maquinas ('+FLEET.length+')');
 }
 function bootDashboardWithData(freshRows){
   ROWS = freshRows;
   LATEST_DOY = ROWS.reduce(function(m,r){ return r[0]>m?r[0]:m; }, 0);
   TODAY_DOY = LATEST_DOY;
   rebuildProdDays();
-  DEFAULT_START_DOY = firstDayOfMonthDoy(LATEST_DOY);
-  STATE.startDoy = DEFAULT_START_DOY;
-  STATE.endDoy = LATEST_DOY;
-  initDateInputs();
+  aplicarPreset('1m', true);            // abre em "1 mês" (últimos 30 dias até o último apontamento)
+  DEFAULT_START_DOY = STATE.startDoy;
   populateGlobalFilterOptions();
   marcarHoraDosDados();
   cadFormNovo();
