@@ -1689,6 +1689,13 @@
               <div><input type="number" class="pd-config-input" id="pd-cfg-meta-efic" value="70" min="0" max="150" step="1"> %</div>
             </div>
   <div class="pd-config-row">
+              <div><div class="pd-config-label">Percentil das ferramentas <span class="pd-nnovo">novo</span></div><div class="pd-config-desc">Em Máquinas › Ferramentas (percentil), a coluna de injetadas mostra o número que só os melhores apontamentos de cada ferramenta alcançaram. Ex.: 20% melhores = 80º percentil (1 em cada 5 apontamentos chegou a esse número ou mais).</div></div>
+              <div><select class="pd-config-input" id="pd-cfg-percentil" style="width:auto;min-width:200px;">
+                <option value="10">10% melhores</option><option value="15">15% melhores</option><option value="20" selected>20% melhores</option>
+                <option value="25">25% melhores</option><option value="30">30% melhores</option><option value="40">40% melhores</option><option value="50">50% melhores (mediana)</option>
+              </select></div>
+            </div>
+  <div class="pd-config-row">
               <div><div class="pd-config-label">Meta de refugo (máximo)</div><div class="pd-config-desc">Usada no card de Refugo e na linha pontilhada dos gráficos de refugo.</div></div>
               <div><input type="number" class="pd-config-input" id="pd-cfg-meta-refugo" value="2" min="0" max="50" step="0.5"> %</div>
             </div>
@@ -1754,7 +1761,7 @@
               <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-dim);white-space:nowrap;"><input type="checkbox" id="pd-cfg-show-help" checked style="width:16px;height:16px;accent-color:var(--brand-green);cursor:pointer;"> Mostrar</label></div>
             </div>
             <div style="margin-top:16px;"><button class="pd-btn" id="pd-cfg-apply">Aplicar</button></div>
-            <p class="pd-versao">Versão desta dash: <b>2026-11-30.1</b></p>
+            <p class="pd-versao">Versão desta dash: <b>2026-11-30.2</b></p>
           </div>
           </div>
 
@@ -1972,7 +1979,7 @@ function firstDayOfMonthDoy(doy){
 }
 var DEFAULT_START_DOY = 0;
 
-var STATE = { startDoy:0, endDoy:0, metaDesemp:80, metaRefugo:2, metaEfic:70, activeView:'geral', activeSub:'painel', activeSubs:{}, chartMetric:'des', chartRange:'1m', heatMetric:'des', heatParadas:true, sortKey:'desemp', sortDir:'asc', refugoView:'tudo', limpezaView:'ferramenta', limpezaDrill:null, custoOperadorSalario:2500, custoOperadorFator:1.5, custoOperadorDiasUteis:21, minDesemp:0, maxDesemp:120, turnoFilter:[], operadorFilter:[], maquinaFilter:[], ferramentaFilter:[], selectedMachine:null, turnosSortKey:null, turnosSortDir:'asc', showHelpText:true,
+var STATE = { startDoy:0, endDoy:0, metaDesemp:80, metaRefugo:2, metaEfic:70, percentilMelhor:20, activeView:'geral', activeSub:'painel', activeSubs:{}, chartMetric:'des', chartRange:'1m', heatMetric:'des', heatParadas:true, sortKey:'desemp', sortDir:'asc', refugoView:'tudo', limpezaView:'ferramenta', limpezaDrill:null, custoOperadorSalario:2500, custoOperadorFator:1.5, custoOperadorDiasUteis:21, minDesemp:0, maxDesemp:120, turnoFilter:[], operadorFilter:[], maquinaFilter:[], ferramentaFilter:[], selectedMachine:null, turnosSortKey:null, turnosSortDir:'asc', showHelpText:true,
   turnoRanges:[ {name:'Comercial', start:'07:30', end:'17:28'}, {name:'Manhã', start:'06:15', end:'12:30'}, {name:'Tarde', start:'12:20', end:'21:15'}, {name:'Noite', start:'21:00', end:'06:30'} ] };
 function turnoCategory(raw){
   if(EMP.categoria) return EMP.categoria(raw);
@@ -3699,16 +3706,27 @@ function renderMaquinas(){
   // não fica cravada perto de 0% pra maioria das linhas.
   var ferrList2 = buildFerramentasList(agg);
   var injetadasArr = ferrList2.map(function(f){ return f.injetadas; });
-  ferrList2.forEach(function(f){ f.percentil = percentileRank(injetadasArr, f.injetadas); });
+  // Injetadas dos X% melhores (X em Configurações): o percentil (100-X) das injetadas por apontamento DAQUELA
+  // ferramenta, com a mesma conta de percentile() (interpolação, igual ao PERCENTIL da planilha).
+  var pm = STATE.percentilMelhor || 20, pc = 100 - pm;
+  ferrList2.forEach(function(f){
+    f.percentil = percentileRank(injetadasArr, f.injetadas);
+    f.injMelhores = f.injetadasArr.length ? percentile(f.injetadasArr, pc) : null;
+    f.pecasMelhores = f.injMelhores!==null && f.cavidades!==null ? f.injMelhores * f.cavidades : null;
+  });
   ferrList2.sort(function(a,b){ return b.percentil-a.percentil; });
   document.getElementById('pd-maq-ferramentas-sub').textContent =
-    ferrList2.length+' ferramentas com apontamento no período · percentil calculado contra o volume de injetadas de todas elas (100º percentil = a maior de todas).';
-  var mfHead = '<thead><tr><th>Ferramenta</th><th>Cavidade</th><th>Nº de apontamentos</th><th>Percentil das injetadas</th></tr></thead>';
+    ferrList2.length+' ferramentas com apontamento no período · Injetadas ('+pm+'% melhores) = o número que só os '+pm+'% melhores apontamentos de cada ferramenta alcançaram ('+pc+'º percentil das injetadas por apontamento; a porcentagem se escolhe em Configurações) · Peças = injetadas × cavidade · Percentil do volume = posição do total de injetadas da ferramenta entre todas (100º = a maior).';
+  var mfHead = '<thead><tr><th>Ferramenta</th><th>Cavidade</th><th>Nº de apontamentos</th><th>Injetadas ('+pm+'% melhores)</th><th>Peças ('+pm+'% melhores)</th><th>Percentil do volume</th></tr></thead>';
   var mfBody = '<tbody>';
   ferrList2.forEach(function(f){
     var pctColor = f.percentil>=80?'#22c55e':(f.percentil>=50?'#eab308':'#ef4444');
-    mfBody += '<tr><td style="font-family:var(--font-ui);">'+f.nome+'</td><td>'+(f.cavidades!==null?f.cavidades:'—')+'</td><td>'+f.n+'</td>'+
-      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="pd-bar-track" style="width:90px;"><div class="pd-bar-fill" style="width:'+f.percentil.toFixed(0)+'%;background:'+pctColor+';"></div></div><span style="font-size:11.5px;color:'+pctColor+';font-weight:600;">'+f.percentil.toFixed(0)+'º</span></div></td></tr>';
+    var titInj = f.injMelhores===null ? 'sem apontamento com injetadas' :
+      pc+'º percentil das injetadas por apontamento: só '+pm+'% dos '+f.injetadasArr.length+' apontamento(s) com injetadas desta ferramenta chegaram a esse número ou mais';
+    mfBody += '<tr data-ferr="'+escAttr(f.nome)+'"><td style="font-family:var(--font-ui);">'+escStatusHtml(f.nome)+'</td><td>'+(f.cavidades!==null?f.cavidades:'—')+'</td><td>'+f.n+'</td>'+
+      '<td class="pd-ferr-injm" style="font-weight:700;" title="'+escAttr(titInj)+'">'+(f.injMelhores===null ? '—' : fmtInt(Math.round(f.injMelhores)))+'</td>'+
+      '<td class="pd-ferr-pecm" title="injetadas × '+(f.cavidades!==null?f.cavidades:'?')+' cavidade(s)">'+(f.pecasMelhores===null ? '—' : fmtInt(Math.round(f.pecasMelhores)))+'</td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="pd-bar-track" style="width:90px;"><div class="pd-bar-fill" style="width:'+f.percentil.toFixed(0)+'%;background:'+pctColor+';"></div></div><span style="font-size:11.5px;color:'+pctColor+';font-weight:700;">'+f.percentil.toFixed(0)+'º</span></div></td></tr>';
   });
   mfBody += '</tbody>';
   document.getElementById('pd-maq-ferramentas-table').innerHTML = ferrList2.length ? (mfHead+mfBody) : '<tbody><tr><td class="pd-empty">Sem ferramentas com apontamento nesse período.</td></tr></tbody>';
@@ -5351,7 +5369,7 @@ var NAV_META = {
  * A planilha da Vitalbor chama de PEÇAS o que a da Juntas chama de ferramenta. Na Vitalbor, troca a palavra
  * só nos textos da interface (títulos, cabeçalhos, rótulos, menu) -- nunca nas células de dados, onde
  * "troca de ferramenta" é um motivo de parada escrito pelo operador. Os dois substantivos são femininos. */
-var VOCAB_SELETORES = 'th, .pd-card-title, .pd-turno-stat-label, .pd-modal-section-title, .pd-control-label, button[data-k], .pd-nitxt, .pd-stitle, .pd-ptitle, .pd-pdesc, .pd-ssub, .pd-snote, .pd-klbl, .pd-stat-label, .pd-modal-sub, .pd-help-text, .pd-segm button';
+var VOCAB_SELETORES = 'th, .pd-card-title, .pd-page-sub, .pd-config-label, .pd-config-desc, .pd-turno-stat-label, .pd-modal-section-title, .pd-control-label, button[data-k], .pd-nitxt, .pd-stitle, .pd-ptitle, .pd-pdesc, .pd-ssub, .pd-snote, .pd-klbl, .pd-stat-label, .pd-modal-sub, .pd-help-text, .pd-segm button';
 function trocarVocab(t){ return t.replace(/Ferramentas/g,'Peças').replace(/ferramentas/g,'peças').replace(/Ferramenta/g,'Peça').replace(/ferramenta/g,'peça'); }
 function aplicarVocabulario(raiz){
   if(EMP.id!=='vitalbor') return;
@@ -5894,6 +5912,7 @@ document.getElementById('pd-cfg-apply').addEventListener('click', function(){
   var efV = parseFloat(document.getElementById('pd-cfg-meta-efic').value);
   STATE.metaEfic = isNaN(efV) ? 70 : efV;
   STATE.metaRefugo = parseFloat(document.getElementById('pd-cfg-meta-refugo').value)||5;
+  STATE.percentilMelhor = parseInt(document.getElementById('pd-cfg-percentil').value, 10) || 20;
   STATE.turnoRanges = [
     {name:'Comercial', start:document.getElementById('pd-cfg-turno-comercial-start').value, end:document.getElementById('pd-cfg-turno-comercial-end').value},
     {name:'Manhã', start:document.getElementById('pd-cfg-turno-manha-start').value, end:document.getElementById('pd-cfg-turno-manha-end').value},
