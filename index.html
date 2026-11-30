@@ -1773,7 +1773,8 @@
               <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-dim);white-space:nowrap;"><input type="checkbox" id="pd-cfg-show-help" checked style="width:16px;height:16px;accent-color:var(--brand-green);cursor:pointer;"> Mostrar</label></div>
             </div>
             <div style="margin-top:16px;"><button class="pd-btn" id="pd-cfg-apply">Aplicar</button></div>
-            <p class="pd-versao">Versão desta dash: <b>2026-11-30.6</b></p>
+            <p class="pd-versao">Versão desta dash: <b>2026-11-30.7</b></p>
+            <p class="pd-versao" id="pd-versao-script" hidden></p>
           </div>
           </div>
 
@@ -1912,6 +1913,9 @@ function setFleetInfo(info){
   FLEET_INFO = valida
     ? { fonte: info.fonte || 'aba', aba: info.aba || null, avisos: Array.isArray(info.avisos) ? info.avisos : [], maquinas: info.maquinas }
     : { fonte: 'embutida', aba: null, avisos: [], maquinas: FLEET_PADRAO.map(function(m){ return [m[0], m[1], m[2], null, null, m[3]||null]; }) };
+  // Versão do App da Web (só o da Vitalbor manda): mostrada em Configurações para conferir o que está publicado.
+  FLEET_INFO.versaoScript = info && info.versaoScript ? String(info.versaoScript) : null;
+  mostrarVersaoScript();
   var padraoPorId = {}; FLEET_PADRAO.forEach(function(m){ padraoPorId[m[0]] = m; });
   var numOuNull = function(v){ return (v===null || v===undefined || v==='' || isNaN(Number(v))) ? null : Number(v); };
   FLEET = []; FLEET_META = {};
@@ -3746,7 +3750,8 @@ function renderMaquinas(){
   var fmtRitmo = function(v){ return v >= 10 ? fmtInt(Math.round(v)) : fmtDec(v, 1); };
   document.getElementById('pd-maq-ferramentas-sub').textContent =
     ferrList2.length+' combinações de ferramenta e matéria-prima com apontamento no período (a mesma ferramenta em matérias-primas diferentes tem uma linha para cada) · Injetadas ('+pm+'% melhores) = o número que só os '+pm+'% melhores apontamentos de cada linha alcançaram ('+pc+'º percentil das injetadas por apontamento; a porcentagem se escolhe em Configurações) · Peças = injetadas × cavidade'+
-    (temHoras ? ' · Injetadas por hora = injetadas ÷ horas disponíveis do apontamento (coluna TEMP. DISPONIVEL), por turno, no mesmo percentil; apontamento com hora extra fica de fora (a planilha não diz quantas horas a mais)' : '')+
+    (temHoras ? ' · Injetadas por hora = injetadas ÷ horas disponíveis do apontamento (coluna TEMP. DISPONIVEL), por turno, no mesmo percentil; apontamento com hora extra fica de fora (a planilha não diz quantas horas a mais)'
+      : (EMP.id==='vitalbor' ? ' · As injetadas e peças por hora de cada turno aparecem quando o App da Web da Vitalbor mandar as horas: publique o Code_Vitalbor.gs de 30/11 (Implantar → Gerenciar implantações → Nova versão)' : ''))+
     ' · Percentil do volume = posição do total de injetadas da ferramenta entre todas (100º = a maior).';
   var rs = bksH.length ? ' rowspan="2"' : '';
   var mfHead = '<thead><tr><th'+rs+'>Ferramenta</th><th'+rs+'>Matéria-prima</th><th'+rs+'>Cavidade</th><th'+rs+'>Nº de apontamentos</th><th'+rs+'>Injetadas ('+pm+'% melhores)</th><th'+rs+'>Peças ('+pm+'% melhores)</th>'+
@@ -6311,6 +6316,15 @@ document.getElementById('pd-status-banner').addEventListener('click', function(e
 });
 
 function doyToISO(doy){ var d=new Date(DATE_BASE+doy*86400000); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'); }
+function mostrarVersaoScript(){
+  var el = document.getElementById('pd-versao-script');
+  if(!el) return;
+  if(EMP.id!=='vitalbor'){ el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = FLEET_INFO && FLEET_INFO.versaoScript
+    ? 'App da Web da Vitalbor: <b>'+escStatusHtml(FLEET_INFO.versaoScript)+'</b>'
+    : 'App da Web da Vitalbor: <b>versão anterior a 30/11/2026</b> — ainda sem as horas por turno. Publique o Code_Vitalbor.gs novo (Implantar → Gerenciar implantações → Nova versão).';
+}
 /** Último dia escolhível nas datas do topo: o último com apontamento ou, se já houver coleta de parâmetros mais nova
  * (a de hoje costuma chegar antes do apontamento), o dia dela -- nunca depois de hoje. */
 function diaMaxDisponivel(){
