@@ -1754,7 +1754,7 @@
               <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-dim);white-space:nowrap;"><input type="checkbox" id="pd-cfg-show-help" checked style="width:16px;height:16px;accent-color:var(--brand-green);cursor:pointer;"> Mostrar</label></div>
             </div>
             <div style="margin-top:16px;"><button class="pd-btn" id="pd-cfg-apply">Aplicar</button></div>
-            <p class="pd-versao">Versão desta dash: <b>2026-11-28.2</b></p>
+            <p class="pd-versao">Versão desta dash: <b>2026-11-30.1</b></p>
           </div>
           </div>
 
@@ -1861,9 +1861,10 @@ function bucketNome(id){ return bucketInfo(id).nome; }
 function bucketRotulo(id){ var b = bucketInfo(id); return b.nome+' ('+b.curto+(b.desc ? ' — '+b.desc : '')+')'; }
 function novoPorBucket(){ var o = {}; BKS().forEach(function(b){ o[b] = []; }); return o; }
 var WEBAPP_URL = EMP.url;
-// PREENCHA AQUI a URL do App da Web dos parâmetros (Code_Parametros.gs, o mesmo para as duas empresas), terminando em /exec.
+// URL que responde as coletas de parâmetros (?empresa=vitalbor|juntas), a mesma para as duas empresas. Hoje é o próprio
+// App da Web da Vitalbor: o Code_Parametros.gs fica no mesmo projeto e o doGet do Code_Vitalbor.gs passa os pedidos para ele.
 // Vazia = a tela Máquinas › Parâmetros mostra o passo a passo para publicar.
-var PARAMETROS_URL = '';
+var PARAMETROS_URL = 'https://script.google.com/macros/s/AKfycbwPPOgWkcL37xcWAXuJaeFTZ3dGndfyRK8EJTCEtur97vFCXyJmXN8iMyLBg3jiuVGQ9g/exec';
 
 var ROWS = [];
 var DATE_BASE = Date.UTC(2026,0,1);
@@ -5055,7 +5056,7 @@ function carregarParametros(forcar){
   PARAM_CACHE[emp] = reg;
   reg.promessa = lerWebApp('empresa='+emp+(forcar?'&atualizar=1':''), 45000, PARAMETROS_URL).then(function(d){
     if(d && d.error) throw new Error(d.error);
-    if(!d || !Array.isArray(d.linhas)) throw new Error('O App da Web de parâmetros respondeu algo diferente das coletas. Confira se a URL em PARAMETROS_URL termina em /exec.');
+    if(!d || !Array.isArray(d.linhas)) throw new Error('O App da Web respondeu sem as coletas de parâmetros. Confira se o projeto do Apps Script da Vitalbor tem o Code_Vitalbor.gs novo e o Code_Parametros.gs, e se foi publicada uma Nova versão.');
     reg.status = 'ok'; reg.linhas = d.linhas; reg.geradoEm = d.geradoEm || null; reg.faltando = d.faltando || []; reg.erro = null;
   }).catch(function(err){
     reg.status = 'erro';
@@ -5234,7 +5235,7 @@ function renderParametros(){
     'Os valores aparecem como foram digitados. O ranking usa o período do topo; os filtros de Máquina e Turno valem, os de Operador e Peça não (a coleta não é do operador do apontamento).';
 
   var msg = '';
-  if(est.status==='vazio') msg = 'Falta publicar o script de parâmetros. 1) Em script.google.com, crie um projeto novo e cole o arquivo Code_Parametros.gs. 2) Implantar → Nova implantação → App da Web → Executar como "Eu" → Quem pode acessar "Qualquer pessoa". 3) Cole a URL que termina em /exec no index.html, em PARAMETROS_URL.';
+  if(est.status==='vazio') msg = 'Falta ligar o script de parâmetros. 1) No Apps Script da planilha da Vitalbor, acrescente o arquivo Code_Parametros.gs ao lado do Code_Vitalbor.gs. 2) Implantar → Gerenciar implantações → lápis → Nova versão. 3) Cole a URL do App da Web da Vitalbor (termina em /exec) no index.html, em PARAMETROS_URL.';
   else if(est.status==='erro') msg = 'Não consegui ler as coletas de parâmetros: '+escStatusHtml(est.erro||'erro desconhecido')+(est.coletas.length ? ' Mostrando a última leitura que deu certo.' : '');
   aviso.hidden = !msg; aviso.innerHTML = msg ? avisoParamHtml(msg) : '';
 
