@@ -1059,9 +1059,7 @@
     font-size:20px;line-height:1;cursor:pointer;font-family:var(--font-ui);}
   .pd-par-seta:hover:not(:disabled){background:rgba(255,255,255,.08);}
   .pd-par-seta:disabled{opacity:.35;cursor:default;}
-  .pd-par-seta:focus-visible, .pd-par-data:focus-visible{outline:2px solid var(--accent, #93c5fd);outline-offset:2px;}
-  .pd-par-data{height:34px;border-radius:9px;border:1px solid var(--border-2);background:rgba(255,255,255,.03);color:var(--text);
-    padding:0 8px;font-family:var(--font-ui);font-size:13px;color-scheme:dark;}
+  .pd-par-seta:focus-visible{outline:2px solid var(--accent, #93c5fd);outline-offset:2px;}
   .pd-par-turno{margin-top:14px;}
   .pd-par-turno:first-child{margin-top:4px;}
   .pd-par-thead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 6px;}
@@ -1454,9 +1452,8 @@
                   <div class="pd-ssub" id="pd-par-dia-sub">—</div>
                 </div>
                 <div class="pd-par-nav">
-                  <button type="button" class="pd-par-seta" id="pd-par-ant" aria-label="Dia anterior" title="Dia anterior">‹</button>
-                  <input type="date" class="pd-par-data" id="pd-par-data" aria-label="Escolher o dia">
-                  <button type="button" class="pd-par-seta" id="pd-par-prox" aria-label="Próximo dia" title="Próximo dia">›</button>
+                  <button type="button" class="pd-par-seta" id="pd-par-ant" aria-label="Dia anterior" title="Volta o período do topo um dia">‹</button>
+                  <button type="button" class="pd-par-seta" id="pd-par-prox" aria-label="Próximo dia" title="Avança o período do topo um dia">›</button>
                 </div>
               </div>
               <div id="pd-par-turnos"></div>
@@ -1776,7 +1773,7 @@
               <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-dim);white-space:nowrap;"><input type="checkbox" id="pd-cfg-show-help" checked style="width:16px;height:16px;accent-color:var(--brand-green);cursor:pointer;"> Mostrar</label></div>
             </div>
             <div style="margin-top:16px;"><button class="pd-btn" id="pd-cfg-apply">Aplicar</button></div>
-            <p class="pd-versao">Versão desta dash: <b>2026-11-30.5</b></p>
+            <p class="pd-versao">Versão desta dash: <b>2026-11-30.6</b></p>
           </div>
           </div>
 
@@ -5144,6 +5141,7 @@ function carregarParametros(forcar){
     if(d && d.error) throw new Error(d.error);
     if(!d || !Array.isArray(d.linhas)) throw new Error('O App da Web respondeu sem as coletas de parâmetros. Confira se o projeto do Apps Script da Vitalbor tem o Code_Vitalbor.gs novo e o Code_Parametros.gs, e se foi publicada uma Nova versão.');
     reg.status = 'ok'; reg.linhas = d.linhas; reg.geradoEm = d.geradoEm || null; reg.faltando = d.faltando || []; reg.erro = null;
+    if(EMP.id===emp) initDateInputs();
   }).catch(function(err){
     reg.status = 'erro';
     var transporte = err && (err.tempo || err.pagina || /^HTTP \d+|navegador sem fetch|não consegui falar|Failed to fetch|NetworkError|Load failed/i.test(err.message||''));
@@ -5176,19 +5174,18 @@ function producaoTurnos(d0, d1){
 }
 function passaFiltroMaquina(m){ var f = STATE.maquinaFilter || []; return !f.length || m===null || f.indexOf(String(m))!==-1; }
 function ehAcimaDoIdeal(c){ var a = avaliarColeta(c); return a.ciclo==='alto' || a.peso==='alto'; }
-/** O dia na tela: começa no último dia do período do topo e volta para ele quando o período muda. */
-var PARAM_UI = {dia:null, fimRef:null};
-function refPeriodoParam(){ return STATE.startDoy+'_'+STATE.endDoy; }
-function diaParam(){
-  if(PARAM_UI.dia===null || PARAM_UI.fimRef!==refPeriodoParam()){ PARAM_UI.dia = STATE.endDoy; PARAM_UI.fimRef = refPeriodoParam(); }
-  return PARAM_UI.dia;
-}
-/** Até onde as setas andam: último dia com apontamento ou com coleta (a coleta de hoje aparece antes do apontamento). */
+/** O dia mostrado é sempre o ÚLTIMO dia do período do topo (uma data só na tela, 30/11). As setas ‹ › andam o
+ * período do topo inteiro um dia para trás/frente, até o último dia com apontamento ou com coleta. */
+function diaParam(){ return STATE.endDoy; }
 function limitesDiaParam(){
-  var cs = estadoParam().coletas, ini = DEFAULT_START_DOY, fim = LATEST_DOY;
-  if(ROWS.length) ini = ROWS.reduce(function(m, r){ return r[0]<m ? r[0] : m; }, ROWS[0][0]);
-  cs.forEach(function(c){ if(c.d<ini) ini = c.d; if(c.d>fim) fim = c.d; });
-  return {ini:ini, fim:fim};
+  var ini = ROWS.length ? ROWS.reduce(function(m, r){ return r[0]<m ? r[0] : m; }, ROWS[0][0]) : DEFAULT_START_DOY;
+  return {ini:ini, fim:diaMaxDisponivel()};
+}
+function moverPeriodoParam(delta){
+  var lim = limitesDiaParam(), fim = Math.max(lim.ini, Math.min(lim.fim, STATE.endDoy + delta)), d = fim - STATE.endDoy;
+  if(!d) return;
+  STATE.startDoy = Math.max(lim.ini, STATE.startDoy + d); STATE.endDoy = fim; STATE.periodoPreset = null;
+  initDateInputs(); marcarPeriodo(); populateGlobalFilterOptions(); renderAll();
 }
 /** Situação de cada máquina em cada turno do dia d (filtros de Máquina e Turno do topo valem). */
 function resumoDiaParam(d){
@@ -5336,10 +5333,6 @@ function renderParametros(){
   }
 
   var lim = limitesDiaParam(), d = diaParam();
-  if(d>lim.fim) d = PARAM_UI.dia = lim.fim;
-  if(d<lim.ini) d = PARAM_UI.dia = lim.ini;
-  var inp = document.getElementById('pd-par-data');
-  inp.min = doyToISO(lim.ini); inp.max = doyToISO(lim.fim); inp.value = doyToISO(d);
   document.getElementById('pd-par-ant').disabled = d<=lim.ini;
   document.getElementById('pd-par-prox').disabled = d>=lim.fim;
 
@@ -5357,7 +5350,7 @@ function renderParametros(){
   kp.innerHTML = cards.join('');
 
   var nomesTurnos = bucketsNoFiltro().map(bucketNome);
-  document.getElementById('pd-par-dia-sub').textContent = diaComSemana(d)+' · '+nomesTurnos.join(', ').replace(/, ([^,]*)$/, ' e $1')+
+  document.getElementById('pd-par-dia-sub').textContent = diaComSemana(d)+' — último dia do período do topo · '+nomesTurnos.join(', ').replace(/, ([^,]*)$/, ' e $1')+
     (est.geradoEm ? ' · coletas lidas às '+String(new Date(est.geradoEm).toTimeString()).slice(0,5) : '')+(d>LATEST_DOY ? ' · dia ainda sem apontamento' : '');
   var html = bucketsNoFiltro().map(function(b){
     var ls = R.porBucket[b] || [], f = 0, c = 0, p = 0;
@@ -5393,14 +5386,8 @@ function renderParametros(){
     bks.map(function(b){ var t = tot.porB[b]; return '<td>'+(t ? celPct(t.C/t.P*100) : '—')+'</td>'; }).join('')+
     (comIdeal ? '<td>'+(tot.n ? fmtInt(tot.acima)+' de '+fmtInt(tot.n) : '—')+'</td>' : '')+'</tr></tfoot>';
 }
-function irParaDiaParam(d){
-  var lim = limitesDiaParam();
-  PARAM_UI.dia = Math.max(lim.ini, Math.min(lim.fim, d)); PARAM_UI.fimRef = refPeriodoParam();
-  renderAll();
-}
-document.getElementById('pd-par-ant').addEventListener('click', function(){ irParaDiaParam(diaParam()-1); });
-document.getElementById('pd-par-prox').addEventListener('click', function(){ irParaDiaParam(diaParam()+1); });
-document.getElementById('pd-par-data').addEventListener('change', function(){ if(this.value) irParaDiaParam(strToDoy(this.value)); });
+document.getElementById('pd-par-ant').addEventListener('click', function(){ moverPeriodoParam(-1); });
+document.getElementById('pd-par-prox').addEventListener('click', function(){ moverPeriodoParam(1); });
 
 // ---------------------------------------------------------------------------------------------------
 // NAVEGAÇÃO (layout de 21/10): grupos no menu lateral, cada um com sub-páginas. Cada bloco de uma tela
@@ -6324,8 +6311,16 @@ document.getElementById('pd-status-banner').addEventListener('click', function(e
 });
 
 function doyToISO(doy){ var d=new Date(DATE_BASE+doy*86400000); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'); }
+/** Último dia escolhível nas datas do topo: o último com apontamento ou, se já houver coleta de parâmetros mais nova
+ * (a de hoje costuma chegar antes do apontamento), o dia dela -- nunca depois de hoje. */
+function diaMaxDisponivel(){
+  var fim = LATEST_DOY, reg = PARAM_CACHE[EMP.id], agora = new Date();
+  var hoje = Math.round((Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate()) - DATE_BASE) / 86400000);
+  if(reg && reg.linhas) reg.linhas.forEach(function(l){ if(l[0] > fim && l[0] <= hoje) fim = l[0]; });
+  return fim;
+}
 function initDateInputs(){
-  var maxIso = doyToISO(LATEST_DOY);
+  var maxIso = doyToISO(diaMaxDisponivel());
   var startEl = document.getElementById('pd-date-start'), endEl = document.getElementById('pd-date-end');
   startEl.max = maxIso; endEl.max = maxIso;
   startEl.value = doyToISO(STATE.startDoy); endEl.value = doyToISO(STATE.endDoy);
