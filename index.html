@@ -1042,6 +1042,9 @@
     .pd-filterbar > .pd-ffiltros-btn{flex:1 1 auto;min-height:42px;}
   }
 
+  /* Peças (percentil): grupo de colunas de injetadas por hora por turno */
+  .pd-table th.pd-ferr-hgrp{text-align:center;border-bottom:1px solid var(--border-2);}
+  .pd-table th.pd-ferr-hturno{font-size:11px;}
   /* ===== PARÂMETROS (dedo duro, 28/11/2026) ===== */
   .pd-par-nav{display:flex;align-items:center;gap:6px;flex-shrink:0;}
   #pd-par-dia-card .pd-shead{flex-wrap:wrap;gap:10px;}
@@ -1761,7 +1764,7 @@
               <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-dim);white-space:nowrap;"><input type="checkbox" id="pd-cfg-show-help" checked style="width:16px;height:16px;accent-color:var(--brand-green);cursor:pointer;"> Mostrar</label></div>
             </div>
             <div style="margin-top:16px;"><button class="pd-btn" id="pd-cfg-apply">Aplicar</button></div>
-            <p class="pd-versao">Versão desta dash: <b>2026-11-30.2</b></p>
+            <p class="pd-versao">Versão desta dash: <b>2026-11-30.4</b></p>
           </div>
           </div>
 
@@ -3704,7 +3707,7 @@ function renderMaquinas(){
   // Ferramentas -- percentil de injetadas calculado contra TODAS as ferramentas do período (mesma
   // população usada no badge "Top 20%" de Produção), não só contra as 20 melhores -- assim a tabela
   // não fica cravada perto de 0% pra maioria das linhas.
-  var ferrList2 = buildFerramentasList(agg);
+  var ferrList2 = buildPecaMaterialList(agg.okRows);
   var injetadasArr = ferrList2.map(function(f){ return f.injetadas; });
   // Injetadas dos X% melhores (X em Configurações): o percentil (100-X) das injetadas por apontamento DAQUELA
   // ferramenta, com a mesma conta de percentile() (interpolação, igual ao PERCENTIL da planilha).
@@ -3715,17 +3718,45 @@ function renderMaquinas(){
     f.pecasMelhores = f.injMelhores!==null && f.cavidades!==null ? f.injMelhores * f.cavidades : null;
   });
   ferrList2.sort(function(a,b){ return b.percentil-a.percentil; });
+  // Injetadas por hora, por turno (30/11): injetadas do apontamento ÷ horas disponíveis dele (coluna TEMP. DISPONIVEL
+  // da planilha da Vitalbor, campo [16]); por ferramenta e turno, o mesmo percentil dos X% melhores. Apontamento com
+  // hora extra ([17]) fica de fora: a planilha não diz quantas horas a mais, e o inj/h sairia inflado.
+  // Sem horas nos dados (Juntas, ou cópia antiga do navegador), as colunas não aparecem.
+  var temHoras = agg.okRows.some(function(r){ return r[16] > 0; });
+  var bksH = temHoras ? bucketsNoFiltro() : [];
+  ferrList2.forEach(function(f){
+    f.injH = {};
+    if(!bksH.length) return;
+    var por = {};
+    f.rows.forEach(function(r){ if(!(r[14] > 0) || !(r[16] > 0) || r[17]) return; var b = turnoBucket(r); (por[b] = por[b] || []).push(r[14] / r[16]); });
+    bksH.forEach(function(b){ var v = por[b]; f.injH[b] = v && v.length ? {v: percentile(v, pc), n: v.length} : null; });
+  });
+  var fmtRitmo = function(v){ return v >= 10 ? fmtInt(Math.round(v)) : fmtDec(v, 1); };
   document.getElementById('pd-maq-ferramentas-sub').textContent =
-    ferrList2.length+' ferramentas com apontamento no período · Injetadas ('+pm+'% melhores) = o número que só os '+pm+'% melhores apontamentos de cada ferramenta alcançaram ('+pc+'º percentil das injetadas por apontamento; a porcentagem se escolhe em Configurações) · Peças = injetadas × cavidade · Percentil do volume = posição do total de injetadas da ferramenta entre todas (100º = a maior).';
-  var mfHead = '<thead><tr><th>Ferramenta</th><th>Cavidade</th><th>Nº de apontamentos</th><th>Injetadas ('+pm+'% melhores)</th><th>Peças ('+pm+'% melhores)</th><th>Percentil do volume</th></tr></thead>';
+    ferrList2.length+' combinações de ferramenta e matéria-prima com apontamento no período (a mesma ferramenta em matérias-primas diferentes tem uma linha para cada) · Injetadas ('+pm+'% melhores) = o número que só os '+pm+'% melhores apontamentos de cada linha alcançaram ('+pc+'º percentil das injetadas por apontamento; a porcentagem se escolhe em Configurações) · Peças = injetadas × cavidade'+
+    (temHoras ? ' · Injetadas por hora = injetadas ÷ horas disponíveis do apontamento (coluna TEMP. DISPONIVEL), por turno, no mesmo percentil; apontamento com hora extra fica de fora (a planilha não diz quantas horas a mais)' : '')+
+    ' · Percentil do volume = posição do total de injetadas da ferramenta entre todas (100º = a maior).';
+  var rs = bksH.length ? ' rowspan="2"' : '';
+  var mfHead = '<thead><tr><th'+rs+'>Ferramenta</th><th'+rs+'>Matéria-prima</th><th'+rs+'>Cavidade</th><th'+rs+'>Nº de apontamentos</th><th'+rs+'>Injetadas ('+pm+'% melhores)</th><th'+rs+'>Peças ('+pm+'% melhores)</th>'+
+    (bksH.length ? '<th colspan="'+bksH.length+'" class="pd-ferr-hgrp">Injetadas por hora ('+pm+'% melhores)</th>' : '')+'<th'+rs+'>Percentil do volume</th></tr>'+
+    (bksH.length ? '<tr>'+bksH.map(function(b){ return '<th class="pd-ferr-hturno" data-b="'+b+'" title="'+escAttr(bucketNome(b))+'">Turno '+escStatusHtml(b)+'</th>'; }).join('')+'</tr>' : '')+'</thead>';
   var mfBody = '<tbody>';
   ferrList2.forEach(function(f){
     var pctColor = f.percentil>=80?'#22c55e':(f.percentil>=50?'#eab308':'#ef4444');
     var titInj = f.injMelhores===null ? 'sem apontamento com injetadas' :
       pc+'º percentil das injetadas por apontamento: só '+pm+'% dos '+f.injetadasArr.length+' apontamento(s) com injetadas desta ferramenta chegaram a esse número ou mais';
-    mfBody += '<tr data-ferr="'+escAttr(f.nome)+'"><td style="font-family:var(--font-ui);">'+escStatusHtml(f.nome)+'</td><td>'+(f.cavidades!==null?f.cavidades:'—')+'</td><td>'+f.n+'</td>'+
+    mfBody += '<tr data-ferr="'+escAttr(f.nome)+'" data-mat="'+escAttr(f.matK)+'"><td style="font-family:var(--font-ui);">'+escStatusHtml(f.nome)+'</td>'+
+      '<td class="pd-ferr-mat" style="font-family:var(--font-ui);">'+escStatusHtml(f.material)+'</td><td class="pd-ferr-cav">'+(f.cavidades!==null?f.cavidades:'—')+'</td><td>'+f.n+'</td>'+
       '<td class="pd-ferr-injm" style="font-weight:700;" title="'+escAttr(titInj)+'">'+(f.injMelhores===null ? '—' : fmtInt(Math.round(f.injMelhores)))+'</td>'+
       '<td class="pd-ferr-pecm" title="injetadas × '+(f.cavidades!==null?f.cavidades:'?')+' cavidade(s)">'+(f.pecasMelhores===null ? '—' : fmtInt(Math.round(f.pecasMelhores)))+'</td>'+
+      bksH.map(function(b){
+        var x = f.injH[b];
+        if(!x) return '<td class="pd-ferr-injh" data-b="'+b+'" title="sem apontamento com horas neste turno (ou só com hora extra)">—</td>';
+        var pcs = f.cavidades!==null ? x.v * f.cavidades : null;
+        var tit = pc+'º percentil das injetadas por hora em '+x.n+' apontamento(s) do turno '+b+' sem hora extra (injetadas ÷ horas disponíveis da planilha)'+
+          (pcs!==null ? ' · '+fmtRitmo(x.v)+' inj/h × '+f.cavidades+' cavidade(s) = '+fmtRitmo(pcs)+' peças/h' : '');
+        return '<td class="pd-ferr-injh" data-b="'+b+'" data-v="'+x.v.toFixed(4)+'" title="'+escAttr(tit)+'"><b>'+fmtRitmo(x.v)+'</b> <span class="pd-tdsub">'+(pcs!==null ? fmtRitmo(pcs)+' pç/h' : 'inj/h')+'</span></td>';
+      }).join('')+
       '<td><div style="display:flex;align-items:center;gap:8px;"><div class="pd-bar-track" style="width:90px;"><div class="pd-bar-fill" style="width:'+f.percentil.toFixed(0)+'%;background:'+pctColor+';"></div></div><span style="font-size:11.5px;color:'+pctColor+';font-weight:700;">'+f.percentil.toFixed(0)+'º</span></div></td></tr>';
   });
   mfBody += '</tbody>';
@@ -4086,6 +4117,28 @@ function mode(arr){
   var counts = {}, best=null, bestN=0;
   arr.forEach(function(v){ counts[v]=(counts[v]||0)+1; if(counts[v]>bestN){bestN=counts[v]; best=v;} });
   return best;
+}
+/** Máquinas › Ferramentas/Peças (percentil), 30/11: uma linha por ferramenta + matéria-prima -- a mesma peça em
+ * NBR e em EPDM roda diferente (8 das 17 peças da Vitalbor no último mês usaram mais de uma). Matéria-prima vazia
+ * fica numa linha "Não informado". Guarda as linhas de apontamento de cada grupo para as contas por turno. */
+function buildPecaMaterialList(okRows){
+  var g = {};
+  okRows.forEach(function(r){
+    var f = r[12]; if(!f) return;
+    var matTxt = String(r[9]==null ? '' : r[9]).trim(), matK = matTxt.toUpperCase();
+    var k = f+'\u0001'+matK;
+    var o = g[k] = g[k] || {nome:f, matK:matK, matNomes:{}, n:0, injetadas:0, cav:[], injetadasArr:[], rows:[]};
+    o.n++; o.injetadas += r[14]||0; o.rows.push(r);
+    var mt = matTxt || 'Não informado'; o.matNomes[mt] = (o.matNomes[mt]||0) + 1;
+    if(r[13]!==null && r[13]!==undefined) o.cav.push(r[13]);
+    if(r[14]!==null && r[14]>0) o.injetadasArr.push(r[14]);
+  });
+  return Object.keys(g).map(function(k){
+    var o = g[k];
+    o.material = Object.keys(o.matNomes).sort(function(a, b){ return o.matNomes[b] - o.matNomes[a]; })[0];
+    o.cavidades = mode(o.cav);
+    return o;
+  });
 }
 // Agregação de ferramentas (apontamentos, injetadas, cavidade típica, desempenho médio) --
 // usada tanto pela tabela de Ferramentas em Produção quanto pela nova em Máquinas.
