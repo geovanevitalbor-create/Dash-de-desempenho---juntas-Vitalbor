@@ -979,6 +979,13 @@
   .pd-flimpar:hover{color:var(--text);}
   .pd-flimpar svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;}
   .pd-flimpar[hidden], #pd-gfilter-clear[hidden]{display:none !important;}
+  /* 5 filtros (30/11, com Matéria-prima): rótulo numa linha só e largura mínima que cabe "Rótulo Todos". Se não couber
+     tudo, a barra quebra em duas linhas em vez de cortar o texto; o teto de largura evita um filtro sozinho esticado. */
+  .pd-filterbar .pd-control-label{white-space:nowrap;}
+  @media (min-width:761px){
+    .pd-filterbar > .pd-control{flex:1 1 165px;min-width:165px;max-width:280px;}
+    .pd-filterbar > .pd-control.pd-fmat{flex:1 1 200px;min-width:200px;}
+  }
   @media (max-width:760px){
     .pd-fsep{display:none;}
     .pd-fper{width:100%;}
@@ -1251,6 +1258,11 @@
           <div class="pd-control-label" id="pd-gfilter-ferramenta-lbl">Ferramenta</div>
           <button type="button" class="pd-msf-btn" id="pd-gfilter-ferramenta-btn">Todas</button>
           <div class="pd-msf-panel" id="pd-gfilter-ferramenta-panel"></div>
+        </div>
+        <div class="pd-control pd-fmat">
+          <div class="pd-control-label" id="pd-gfilter-material-lbl">Matéria-prima</div>
+          <button type="button" class="pd-msf-btn" id="pd-gfilter-material-btn">Todas</button>
+          <div class="pd-msf-panel" id="pd-gfilter-material-panel"></div>
         </div>
         <button class="pd-flimpar" id="pd-gfilter-clear" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Limpar filtros</button>
       </div>
@@ -1764,7 +1776,7 @@
               <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-dim);white-space:nowrap;"><input type="checkbox" id="pd-cfg-show-help" checked style="width:16px;height:16px;accent-color:var(--brand-green);cursor:pointer;"> Mostrar</label></div>
             </div>
             <div style="margin-top:16px;"><button class="pd-btn" id="pd-cfg-apply">Aplicar</button></div>
-            <p class="pd-versao">Versão desta dash: <b>2026-11-30.4</b></p>
+            <p class="pd-versao">Versão desta dash: <b>2026-11-30.5</b></p>
           </div>
           </div>
 
@@ -1982,7 +1994,7 @@ function firstDayOfMonthDoy(doy){
 }
 var DEFAULT_START_DOY = 0;
 
-var STATE = { startDoy:0, endDoy:0, metaDesemp:80, metaRefugo:2, metaEfic:70, percentilMelhor:20, activeView:'geral', activeSub:'painel', activeSubs:{}, chartMetric:'des', chartRange:'1m', heatMetric:'des', heatParadas:true, sortKey:'desemp', sortDir:'asc', refugoView:'tudo', limpezaView:'ferramenta', limpezaDrill:null, custoOperadorSalario:2500, custoOperadorFator:1.5, custoOperadorDiasUteis:21, minDesemp:0, maxDesemp:120, turnoFilter:[], operadorFilter:[], maquinaFilter:[], ferramentaFilter:[], selectedMachine:null, turnosSortKey:null, turnosSortDir:'asc', showHelpText:true,
+var STATE = { startDoy:0, endDoy:0, metaDesemp:80, metaRefugo:2, metaEfic:70, percentilMelhor:20, activeView:'geral', activeSub:'painel', activeSubs:{}, chartMetric:'des', chartRange:'1m', heatMetric:'des', heatParadas:true, sortKey:'desemp', sortDir:'asc', refugoView:'tudo', limpezaView:'ferramenta', limpezaDrill:null, custoOperadorSalario:2500, custoOperadorFator:1.5, custoOperadorDiasUteis:21, minDesemp:0, maxDesemp:120, turnoFilter:[], operadorFilter:[], maquinaFilter:[], ferramentaFilter:[], materialFilter:[], selectedMachine:null, turnosSortKey:null, turnosSortDir:'asc', showHelpText:true,
   turnoRanges:[ {name:'Comercial', start:'07:30', end:'17:28'}, {name:'Manhã', start:'06:15', end:'12:30'}, {name:'Tarde', start:'12:20', end:'21:15'}, {name:'Noite', start:'21:00', end:'06:30'} ] };
 function turnoCategory(raw){
   if(EMP.categoria) return EMP.categoria(raw);
@@ -2103,8 +2115,11 @@ function matchesGlobalFilters(r){
   if(STATE.operadorFilter.length && STATE.operadorFilter.indexOf(r[11])===-1) return false;
   if(STATE.maquinaFilter.length && STATE.maquinaFilter.indexOf(String(r[1]))===-1) return false;
   if(STATE.ferramentaFilter.length && STATE.ferramentaFilter.indexOf(r[12])===-1) return false;
+  if(STATE.materialFilter.length && STATE.materialFilter.indexOf(chaveMaterial(r[9]))===-1) return false;
   return true;
 }
+/** Matéria-prima comparável (filtro e tabela de peças): sem espaço nas pontas e em maiúsculas ("nbr " = "NBR"). */
+function chaveMaterial(v){ return String(v==null ? '' : v).trim().toUpperCase(); }
 
 // Agrupa apontamentos em "sessões": um conjunto de linhas que descreve o MESMO período contínuo de
 // produção -- mesmo dia + máquina + turno + ferramenta -- mesmo que tenha virado várias linhas por
@@ -4125,7 +4140,7 @@ function buildPecaMaterialList(okRows){
   var g = {};
   okRows.forEach(function(r){
     var f = r[12]; if(!f) return;
-    var matTxt = String(r[9]==null ? '' : r[9]).trim(), matK = matTxt.toUpperCase();
+    var matTxt = String(r[9]==null ? '' : r[9]).trim(), matK = chaveMaterial(r[9]);
     var k = f+'\u0001'+matK;
     var o = g[k] = g[k] || {nome:f, matK:matK, matNomes:{}, n:0, injetadas:0, cav:[], injetadasArr:[], rows:[]};
     o.n++; o.injetadas += r[14]||0; o.rows.push(r);
@@ -5303,7 +5318,7 @@ function renderParametros(){
     '<b>FALTOU</b> = a máquina teve peças boas apontadas naquele dia e turno e ninguém coletou. <b>COLETADO</b> = uma linha por coleta. <b>PARADA</b> = não produziu e não coletou. '+
     (comIdeal ? 'O ideal é o da própria planilha (colunas "tempo ideal de ciclo" e "Peso ideal"): ciclo acima do ideal fica vermelho, até o ideal fica verde; o peso só é julgado quando a planilha tem peso ideal maior que zero. '
       : 'A planilha da Juntas não tem ideal, então os valores aparecem sem cor. ')+
-    'Os valores aparecem como foram digitados. O ranking usa o período do topo; os filtros de Máquina e Turno valem, os de Operador e Peça não (a coleta não é do operador do apontamento).';
+    'Os valores aparecem como foram digitados. O ranking usa o período do topo; os filtros de Máquina e Turno valem, os de Operador, Peça e Matéria-prima não (a coleta não é do operador do apontamento).';
 
   var msg = '';
   if(est.status==='vazio') msg = 'Falta ligar o script de parâmetros. 1) No Apps Script da planilha da Vitalbor, acrescente o arquivo Code_Parametros.gs ao lado do Code_Vitalbor.gs. 2) Implantar → Gerenciar implantações → lápis → Nova versão. 3) Cole a URL do App da Web da Vitalbor (termina em /exec) no index.html, em PARAMETROS_URL.';
@@ -5760,7 +5775,8 @@ document.getElementById('pd-turnos-sections').addEventListener('click', function
   renderTurnos();
 });
 
-var MULTI_FILTER_ALL_LABEL = {turno:'Todos', operador:'Todos', maquina:'Todas', ferramenta:'Todas'};
+var MULTI_FILTER_ALL_LABEL = {turno:'Todos', operador:'Todos', maquina:'Todas', ferramenta:'Todas', material:'Todas'};
+var MATERIAL_ROTULO = {};   // chave (maiúsculas) -> como aparece mais na planilha
 var TURNO_FILTER_OPTIONS = EMP.turnosFiltro.map(function(t){ return {value:t, label:t}; });
 
 /** Preenche o painel de checkboxes de um filtro (turno/operador/maquina/ferramenta) com as opções
@@ -5784,6 +5800,7 @@ function nomesDoFiltro(key){
   if(key==='operador') return {s:'operador', p:'operadores', f:false, t:'Operador'};
   if(key==='maquina') return {s:'máquina', p:'máquinas', f:true, t:'Máquina'};
   if(key==='ferramenta') return {s:nomePeca(false), p:nomePeca(true), f:true, t:nomePeca(false,true)};
+  if(key==='material') return {s:'matéria-prima', p:'matérias-primas', f:true, t:'Matéria-prima'};
   return {s:'turno', p:'turnos', f:false, t:'Turno'};
 }
 /** cfg: {opcoes:[{value,label}], atuais:function()→[valores], busca:bool, nomes:{s,p,f,t}, aoMudar:function(lista)} */
@@ -5870,7 +5887,7 @@ function renderMultiFilterPanel(key, options){
 function updateMultiFilterBtn(key){
   var btn = document.getElementById('pd-gfilter-'+key+'-btn');
   var selected = STATE[key+'Filter'];
-  var rot = key==='maquina' && selected.length===1 ? nomeInj(+selected[0]) : selected[0];
+  var rot = key==='maquina' && selected.length===1 ? nomeInj(+selected[0]) : (key==='material' ? (MATERIAL_ROTULO[selected[0]] || selected[0] || 'Não informado') : selected[0]);
   btn.textContent = selected.length===0 ? MULTI_FILTER_ALL_LABEL[key] : (selected.length===1 ? rot : selected.length+(nomesDoFiltro(key).f?' selecionadas':' selecionados'));
   btn.closest('.pd-control').classList.toggle('pd-fativo', selected.length>0);
   atualizarBotaoLimpar();
@@ -5897,7 +5914,7 @@ function marcarPeriodo(){
 }
 /** "Limpar filtros" só aparece com turno/operador/máquina/peça marcados; no celular o botão Filtros mostra quantos. */
 function atualizarBotaoLimpar(){
-  var n = ['turno','operador','maquina','ferramenta'].filter(function(k){ return STATE[k+'Filter'].length; }).length;
+  var n = ['turno','operador','maquina','ferramenta','material'].filter(function(k){ return STATE[k+'Filter'].length; }).length;
   document.getElementById('pd-gfilter-clear').hidden = !n;
   var mob = document.getElementById('pd-filtros-mob-btn'); if(mob) mob.textContent = n ? 'Filtros ('+n+')' : 'Filtros';
 }
@@ -5923,11 +5940,19 @@ function populateGlobalFilterOptions(){
   // Tira da seleção qualquer valor que não existe mais nesse recorte de datas (evita filtro "fantasma").
   STATE.operadorFilter = STATE.operadorFilter.filter(function(o){ return operadores.indexOf(o)!==-1; });
   STATE.ferramentaFilter = STATE.ferramentaFilter.filter(function(f){ return ferramentas.indexOf(f)!==-1; });
+  // Matéria-prima (só a produção tem): valor = chave em maiúsculas, rótulo = como aparece mais na planilha.
+  var contaMat = {};
+  dateRows.forEach(function(r){ var k = chaveMaterial(r[9]), t = String(r[9]==null ? '' : r[9]).trim() || 'Não informado';
+    var o = contaMat[k] = contaMat[k] || {}; o[t] = (o[t]||0) + 1; });
+  var materiais = Object.keys(contaMat).sort(function(a, b){ return (a==='') - (b==='') || a.localeCompare(b); });
+  materiais.forEach(function(k){ var o = contaMat[k]; MATERIAL_ROTULO[k] = Object.keys(o).sort(function(a, b){ return o[b] - o[a]; })[0]; });
+  STATE.materialFilter = STATE.materialFilter.filter(function(k){ return materiais.indexOf(k)!==-1; });
 
   renderMultiFilterPanel('turno', TURNO_FILTER_OPTIONS);
   renderMultiFilterPanel('operador', operadores.map(function(o){ return {value:o,label:o}; }));
   renderMultiFilterPanel('ferramenta', ferramentas.map(function(f){ return {value:f,label:f}; }));
   renderMultiFilterPanel('maquina', FLEET.map(function(m){ return {value:String(m), label:nomeInj(m)}; }));
+  renderMultiFilterPanel('material', materiais.map(function(k){ return {value:k, label:MATERIAL_ROTULO[k]}; }));
 }
 
 document.getElementById('pd-date-start').addEventListener('change', function(e){
@@ -5956,7 +5981,7 @@ document.getElementById('pd-date-end').addEventListener('change', function(e){
 document.querySelectorAll('.pd-filterbar .pd-msf-btn').forEach(ligarBotaoSeletor);
 document.addEventListener('click', function(){ fecharSeletores(); });
 document.getElementById('pd-gfilter-clear').addEventListener('click', function(){
-  STATE.turnoFilter=[]; STATE.operadorFilter=[]; STATE.maquinaFilter=[]; STATE.ferramentaFilter=[];
+  STATE.turnoFilter=[]; STATE.operadorFilter=[]; STATE.maquinaFilter=[]; STATE.ferramentaFilter=[]; STATE.materialFilter=[];
   populateGlobalFilterOptions();
   renderAll();
 });
