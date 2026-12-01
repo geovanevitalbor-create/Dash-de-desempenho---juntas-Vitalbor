@@ -1773,7 +1773,7 @@
               <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-dim);white-space:nowrap;"><input type="checkbox" id="pd-cfg-show-help" checked style="width:16px;height:16px;accent-color:var(--brand-green);cursor:pointer;"> Mostrar</label></div>
             </div>
             <div style="margin-top:16px;"><button class="pd-btn" id="pd-cfg-apply">Aplicar</button></div>
-            <p class="pd-versao">Versão desta dash: <b>2026-11-30.8</b></p>
+            <p class="pd-versao">Versão desta dash: <b>2026-12-01.1</b></p>
             <p class="pd-versao" id="pd-versao-script" hidden></p>
           </div>
           </div>
@@ -1851,6 +1851,7 @@ var EMPRESAS = {
     soTurnosTrabalhados:false,      // conta os 2 turnos em todo dia com produção (como sempre foi)
     somaNaCelula:false,             // quadradinho = MÉDIA das sessões (como sempre foi na Juntas)
     boasReais:false,                // "Total fabricado"/"Peças boas" com cada apontamento travado em 120% do previsto
+    obsNaParada:false,              // "Observação" do histórico por turno = campo 10 (motivo/observação do formulário)
     limpeza:true
   },
   vitalbor: {
@@ -1870,6 +1871,9 @@ var EMPRESAS = {
     // vira duas frações da mesma máquina-turno (53% + 14% = 67%), não uma média (33%).
     somaNaCelula:true,
     boasReais:true,                 // "Total fabricado"/"Peças boas" = soma do que foi lançado na planilha
+    // "Observação" do histórico por turno = coluna OBSERVAÇÕES da planilha, que chega no campo 15 (é a resposta de
+    // "Houve alguma parada de máquina?"). O campo 10 (motivo do refugo) não existe na planilha da Vitalbor.
+    obsNaParada:true,
     limpeza:false,
     fleetPadrao:[[1,'','','INJETORA 01'],[2,'','','INJETORA 02'],[3,'','','INJETORA 03'],[4,'','','INJETORA 04'],[5,'','','INJETORA 05'],[90,'','','INJETORA HORIZONTAL']]
   }
@@ -2086,6 +2090,16 @@ function classificarParada(raw){
   return res;
 }
 function paradaDe(r){ return r.length > 15 ? classificarParada(r[15]) : {tipo:'semdado'}; }
+/** Texto da observação como está na planilha ('' se não tem). Juntas: campo 10; Vitalbor: campo 15 (coluna OBSERVAÇÕES). */
+function obsBruta(r){ return EMP.obsNaParada ? (r.length > 15 && r[15] != null ? String(r[15]).trim() : '') : (r[10] || ''); }
+/** "Observação" do histórico por turno. Na Vitalbor os jeitos de escrever "não" (Não, nao, n…) viram "Não";
+ * o resto aparece como foi escrito. Na Juntas, igual sempre foi (campo 10). */
+function obsDoApontamento(r){
+  if(!EMP.obsNaParada) return r[10] || '—';
+  var bruto = obsBruta(r);
+  if(!bruto) return '—';
+  return classificarParada(bruto).tipo === 'nao' ? 'Não' : bruto;
+}
 function ehParada(p){ return p.tipo==='motivo' || p.tipo==='semmotivo'; }
 /** O App da Web manda a resposta de parada? (Code.gs de 03/11 em diante.) */
 function temDadoParada(){ return ROWS.length > 0 && ROWS.some(function(r){ return r.length > 15; }); }
@@ -3580,7 +3594,7 @@ function renderTurnos(){
     {k:'previstas', label:'Previstas'}, {k:'injetadas', label:'Injetadas'}, {k:'observacao', label:'Observação'},
     {k:'desemp', label:'Desemp.'}, {k:'refugo', label:'Refugo'}
   ];
-  var TURNOS_SORT_IDX = {data:0, maquina:1, operador:11, ferramenta:12, material:9, boas:4, previstas:5, injetadas:14, observacao:10, desemp:3, refugo:7};
+  var TURNOS_SORT_IDX = {data:0, maquina:1, operador:11, ferramenta:12, material:9, boas:4, previstas:5, injetadas:14, observacao:(EMP.obsNaParada ? 15 : 10), desemp:3, refugo:7};
   var turnosTheadHtml = '<tr>'+TURNOS_TH.map(function(c){
     return '<th data-k="'+c.k+'"'+(STATE.turnosSortKey===c.k?' class="sorted"':'')+'>'+c.label+'</th>';
   }).join('')+'</tr>';
@@ -3600,12 +3614,12 @@ function renderTurnos(){
     });
     var histBody = histRows.map(function(r){
       var clamped = wasClamped(r);
-      var obs = r[10]||'—';
+      var obs = obsDoApontamento(r), obsTit = obsBruta(r) || obs;
       return '<tr'+(clamped?' class="pd-detail-invalid" title="Fora da faixa configurada — contado travado em '+STATE.maxDesemp+'%, não excluído"':'')+'>'+
         '<td>'+doyToStr(r[0])+'</td><td>'+nomeInj(r[1],1)+'</td><td>'+(r[11]||'—')+'</td><td>'+(r[12]||'—')+'</td><td>'+(r[9]||'—')+'</td>'+
         '<td>'+fmtInt(r[4]||0)+'</td><td>'+fmtInt(r[5]||0)+'</td>'+
         '<td>'+(r[14]!==null&&r[14]!==undefined?fmtInt(r[14]):'—')+'</td>'+
-        '<td class="pd-detail-motivo" title="'+obs.replace(/"/g,'&quot;')+'">'+obs+'</td>'+
+        '<td class="pd-detail-motivo" title="'+escAttr(obsTit)+'">'+escStatusHtml(obs)+'</td>'+
         '<td>'+(r[3]!==null?fmtPct(r[3],0):'—')+(clamped?' 🔒':'')+'</td>'+
         '<td>'+(r[7]!==null?fmtPct(r[7],1):'—')+'</td></tr>';
     }).join('') || '<tr><td colspan="11" class="pd-empty">Sem apontamentos nesse turno, no período/filtros selecionados.</td></tr>';
